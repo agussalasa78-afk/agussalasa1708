@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: WorkspaceConfig
+    function isValidWorkspaceConfig(data) {
+      return data.keys().hasAll([
+          'ownerId', 'schoolName', 'district', 'lastSyncSource',
+          'rombelCapacityLimit', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'schoolName', 'district', 'lastSyncSource',
+          'rombelCapacityLimit', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150
+        && data.district is string && data.district.size() <= 150
+        && data.lastSyncSource is string && data.lastSyncSource.size() >= 1 && data.lastSyncSource.size() <= 200
+        && data.rombelCapacityLimit is int && data.rombelCapacityLimit >= 1 && data.rombelCapacityLimit <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: StudentRecord
+    function isValidStudentRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'nama', 'rombel', 'nipd', 'jk', 'nisn',
+          'tempatLahir', 'tanggalLahir', 'nik', 'agama', 'alamat',
+          'sekolahAsal', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'nama', 'rombel', 'nipd', 'jk', 'nisn',
+          'tempatLahir', 'tanggalLahir', 'nik', 'agama', 'alamat',
+          'sekolahAsal', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 150
+        && data.rombel is string && data.rombel.size() >= 1 && data.rombel.size() <= 50
+        && data.nipd is string && data.nipd.size() <= 30
+        && data.jk is string && (data.jk == 'L' || data.jk == 'P')
+        && data.nisn is string && data.nisn.size() <= 20
+        && data.tempatLahir is string && data.tempatLahir.size() <= 80
+        && data.tanggalLahir is string && data.tanggalLahir.size() <= 20
+        && data.nik is string && data.nik.size() <= 25
+        && data.agama is string && data.agama.size() <= 30
+        && data.alamat is string && data.alamat.size() <= 250
+        && data.sekolahAsal is string && data.sekolahAsal.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MutasiMasukRecord
+    function isValidMutasiMasuk(data) {
+      return data.keys().hasAll([
+          'ownerId', 'tanggal', 'noSurat', 'nama', 'nisn', 'nik',
+          'jk', 'rombel', 'tempatLahir', 'tanggalLahir', 'sekolahAsal',
+          'alasan', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'tanggal', 'noSurat', 'nama', 'nisn', 'nik',
+          'jk', 'rombel', 'tempatLahir', 'tanggalLahir', 'sekolahAsal',
+          'alasan', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.tanggal is string && data.tanggal.size() >= 1 && data.tanggal.size() <= 20
+        && data.noSurat is string && data.noSurat.size() <= 80
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 150
+        && data.nisn is string && data.nisn.size() <= 20
+        && data.nik is string && data.nik.size() <= 25
+        && data.jk is string && (data.jk == 'L' || data.jk == 'P')
+        && data.rombel is string && data.rombel.size() >= 1 && data.rombel.size() <= 50
+        && data.tempatLahir is string && data.tempatLahir.size() <= 80
+        && data.tanggalLahir is string && data.tanggalLahir.size() <= 20
+        && data.sekolahAsal is string && data.sekolahAsal.size() >= 1 && data.sekolahAsal.size() <= 150
+        && data.alasan is string && data.alasan.size() <= 250
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: MutasiKeluarRecord
+    function isValidMutasiKeluar(data) {
+      return data.keys().hasAll([
+          'ownerId', 'studentId', 'sourceType', 'nama', 'nisn', 'nik',
+          'jk', 'rombel', 'tanggal', 'noSurat', 'jenis', 'sekolahTujuan',
+          'alasan', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'sourceType', 'nama', 'nisn', 'nik',
+          'jk', 'rombel', 'tanggal', 'noSurat', 'jenis', 'sekolahTujuan',
+          'alasan', 'createdAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.studentId is string && isValidId(data.studentId)
+        && data.sourceType is string && (data.sourceType == 'Dapodik' || data.sourceType == 'Mutasi Masuk')
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 150
+        && data.nisn is string && data.nisn.size() <= 20
+        && data.nik is string && data.nik.size() <= 25
+        && data.jk is string && (data.jk == 'L' || data.jk == 'P')
+        && data.rombel is string && data.rombel.size() >= 1 && data.rombel.size() <= 50
+        && data.tanggal is string && data.tanggal.size() >= 1 && data.tanggal.size() <= 20
+        && data.noSurat is string && data.noSurat.size() <= 80
+        && data.jenis is string && (
+          data.jenis == 'Pindah Sekolah' ||
+          data.jenis == 'Mengundurkan Diri' ||
+          data.jenis == 'Lulus' ||
+          data.jenis == 'Lainnya'
+        )
+        && data.sekolahTujuan is string && data.sekolahTujuan.size() >= 1 && data.sekolahTujuan.size() <= 150
+        && data.alasan is string && data.alasan.size() <= 250
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Workspace Metadata (single docId: 'workspace')
+      match /meta/{docId} {
+        allow get: if isOwner(userId) && isVerifiedEmail() && docId == 'workspace';
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && isVerifiedEmail()
+          && docId == 'workspace'
+          && isValidWorkspaceConfig(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isVerifiedEmail()
+          && docId == 'workspace'
+          && isValidWorkspaceConfig(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'schoolName', 'district', 'lastSyncSource', 'rombelCapacityLimit', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // Master Student Records
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isVerifiedEmail() && isValidId(studentId);
+        allow list: if isOwner(userId) && isVerifiedEmail() && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isVerifiedEmail()
+          && isValidId(studentId)
+          && isValidStudentRecord(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isVerifiedEmail()
+          && isValidId(studentId)
+          && isValidStudentRecord(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nama', 'rombel', 'nipd', 'jk', 'nisn', 'tempatLahir',
+            'tanggalLahir', 'nik', 'agama', 'alamat', 'sekolahAsal', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isVerifiedEmail() && isValidId(studentId);
+      }
+
+      // Incoming Student Mutations
+      match /mutasiMasuk/{entryId} {
+        allow get: if isOwner(userId) && isVerifiedEmail() && isValidId(entryId);
+        allow list: if isOwner(userId) && isVerifiedEmail() && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isVerifiedEmail()
+          && isValidId(entryId)
+          && isValidMutasiMasuk(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isVerifiedEmail() && isValidId(entryId);
+      }
+
+      // Outgoing Student Mutations (Referential integrity verified against active student source)
+      match /mutasiKeluar/{entryId} {
+        allow get: if isOwner(userId) && isVerifiedEmail() && isValidId(entryId);
+        allow list: if isOwner(userId) && isVerifiedEmail() && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isVerifiedEmail()
+          && isValidId(entryId)
+          && isValidMutasiKeluar(incoming())
+          && incoming().createdAt == request.time
+          && (
+            (incoming().sourceType == 'Dapodik' && exists(/databases/$(database)/documents/users/$(userId)/students/$(incoming().studentId))) ||
+            (incoming().sourceType == 'Mutasi Masuk' && exists(/databases/$(database)/documents/users/$(userId)/mutasiMasuk/$(incoming().studentId)))
+          );
+        allow update: if false;
+        allow delete: if isOwner(userId) && isVerifiedEmail() && isValidId(entryId);
+      }
+    }
+  }
+}

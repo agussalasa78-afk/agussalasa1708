@@ -1,0 +1,8 @@
+{
+  "name": "Remix Sistem Manajemen \u0026 Mutasi Siswa",
+  "description": "Aplikasi web responsif untuk manajemen data siswa Dapodik, pencatatan mutasi masuk dan keluar, serta rekapitulasi rombel dengan autentikasi pengguna yang aman.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

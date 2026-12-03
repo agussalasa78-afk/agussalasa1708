@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Mutasi & Rekap Rombel - SD NEGERI SINDANGSARI 04</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (XLSX) untuk membaca Template Dapodik & Export Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Chart.js untuk visualisasi grafik rombel -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Print Styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .shadow-sm, .shadow-md, .shadow-lg {
+                box-shadow: none !important;
+            }
+            .border {
+                border-color: #cbd5e1 !important;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Header / Navbar Utama -->
+    <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-lg no-print sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+                <!-- Identitas Sekolah -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 shadow-inner shrink-0">
+                        <i class="fa-solid fa-school text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">SD NEGERI SINDANGSARI 04</h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                                DAPODIK SYNC
+                            </span>
+                        </div>
+                        <p class="text-xs text-blue-200/80">Sistem Administrasi Mutasi Siswa & Rekapitulasi Rombel • Kec. Cabangbungin</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons (Upload Template & Export Excel) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openUploadModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm transition-all cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                        <span>Upload Template Dapodik</span>
+                    </button>
+                    <button onclick="exportToExcel()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-all cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Export Excel (.xlsx)</span>
+                    </button>
+                    <button onclick="openResetModal()" title="Reset ke Data Awal Dapodik" class="inline-flex items-center justify-center p-2 rounded-xl text-xs sm:text-sm bg-white/10 hover:bg-white/20 text-blue-100 border border-white/10 transition-all cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab -->
+            <nav class="flex space-x-1 overflow-x-auto pb-0 border-t border-white/10 pt-2" aria-label="Tabs">
+                <button onclick="switchTab('rekap')" id="tab-btn-rekap" class="tab-btn active-tab group inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-amber-400 bg-white/10 text-white whitespace-nowrap transition-all cursor-pointer">
+                    <i class="fa-solid fa-chart-pie text-amber-400"></i>
+                    <span>Dashboard & Rekap Rombel</span>
+                </button>
+                <button onclick="switchTab('masuk')" id="tab-btn-masuk" class="tab-btn group inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-xl border-b-2 border-transparent text-blue-200 hover:text-white hover:bg-white/5 whitespace-nowrap transition-all cursor-pointer">
+                    <i class="fa-solid fa-user-plus text-emerald-400"></i>
+                    <span>Mutasi Masuk</span>
+                    <span id="badge-count-masuk" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300">0</span>
+                </button>
+                <button onclick="switchTab('keluar')" id="tab-btn-keluar" class="tab-btn group inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-xl border-b-2 border-transparent text-blue-200 hover:text-white hover:bg-white/5 whitespace-nowrap transition-all cursor-pointer">
+                    <i class="fa-solid fa-user-minus text-rose-400"></i>
+                    <span>Mutasi Keluar</span>
+                    <span id="badge-count-keluar" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500/20 text-rose-300">0</span>
+                </button>
+                <button onclick="switchTab('master')" id="tab-btn-master" class="tab-btn group inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-xl border-b-2 border-transparent text-blue-200 hover:text-white hover:bg-white/5 whitespace-nowrap transition-all cursor-pointer">
+                    <i class="fa-solid fa-users text-sky-400"></i>
+                    <span>Data Master Siswa</span>
+                    <span id="badge-count-master" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-sky-500/20 text-sky-300">218</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Kop Surat Khusus Saat Dicetak (Print) -->
+    <div class="print-only max-w-7xl mx-auto px-6 pt-4 pb-2 border-b-2 border-slate-900 mb-4 text-center">
+        <p class="text-xs font-semibold uppercase tracking-wider">Pemerintah Kabupaten Bekasi • Dinas Pendidikan</p>
+        <h2 class="text-xl font-extrabold uppercase">SD NEGERI SINDANGSARI 04</h2>
+        <p class="text-xs text-slate-600">Kecamatan Cabangbungin, Kabupaten Bekasi, Jawa Barat</p>
+        <p class="text-xs font-semibold mt-2">LAPORAN REKAPITULASI PESERTA DIDIK & MUTASI PER ROMBONGAN BELAJAR</p>
+    </div>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: DASHBOARD & REKAPITULASI ROMBEL                    -->
+        <!-- ========================================================= -->
+        <section id="view-rekap" class="space-y-6">
+            <!-- Kartu Ringkasan Statistik -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Card 1: Siswa Awal -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Siswa Awal (Dapodik)</p>
+                        <h3 id="stat-awal-total" class="text-3xl font-extrabold text-slate-900 mt-1">218</h3>
+                        <div class="flex items-center gap-3 mt-2 text-xs font-medium text-slate-600">
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-600"></span> L: <strong id="stat-awal-l">111</strong></span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-pink-500"></span> P: <strong id="stat-awal-p">107</strong></span>
+                        </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                </div>
+
+                <!-- Card 2: Mutasi Masuk -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Mutasi Masuk (+)</p>
+                        <h3 id="stat-masuk-total" class="text-3xl font-extrabold text-emerald-700 mt-1">0</h3>
+                        <div class="flex items-center gap-3 mt-2 text-xs font-medium text-slate-600">
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-600"></span> L: <strong id="stat-masuk-l">0</strong></span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-pink-500"></span> P: <strong id="stat-masuk-p">0</strong></span>
+                        </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    </div>
+                </div>
+
+                <!-- Card 3: Mutasi Keluar -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">Mutasi Keluar (-)</p>
+                        <h3 id="stat-keluar-total" class="text-3xl font-extrabold text-rose-700 mt-1">0</h3>
+                        <div class="flex items-center gap-3 mt-2 text-xs font-medium text-slate-600">
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-600"></span> L: <strong id="stat-keluar-l">0</strong></span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-pink-500"></span> P: <strong id="stat-keluar-p">0</strong></span>
+                        </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    </div>
+                </div>
+
+                <!-- Card 4: Siswa Akhir -->
+                <div class="bg-gradient-to-br from-blue-900 to-slate-900 rounded-2xl p-5 text-white shadow-md flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-blue-200">Total Siswa Akhir</p>
+                        <h3 id="stat-akhir-total" class="text-3xl font-extrabold text-white mt-1">218</h3>
+                        <div class="flex items-center gap-3 mt-2 text-xs font-medium text-blue-100">
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span> L: <strong id="stat-akhir-l">111</strong></span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-pink-400"></span> P: <strong id="stat-akhir-p">107</strong></span>
+                        </div>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-white/10 text-amber-300 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Rekapitulasi per Rombel -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Tabel Rekapitulasi Siswa per Rombel</h2>
+                        <p id="rekap-subtitle" class="text-xs text-slate-500">Sumber Data: Template Dapodik SDN Sindangsari 04 (Sinkronisasi Otomatis)</p>
+                    </div>
+                    <div class="flex items-center gap-2 no-print">
+                        <button onclick="window.print()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Cetak Laporan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-center font-semibold">
+                                <th rowspan="2" class="py-3 px-3 border-r border-slate-700 w-12">No</th>
+                                <th rowspan="2" class="py-3 px-4 border-r border-slate-700 text-left">Nama Rombel</th>
+                                <th colspan="3" class="py-2 px-3 border-r border-slate-700 bg-blue-950">Siswa Awal</th>
+                                <th colspan="3" class="py-2 px-3 border-r border-slate-700 bg-emerald-950">Mutasi Masuk (+)</th>
+                                <th colspan="3" class="py-2 px-3 border-r border-slate-700 bg-rose-950">Mutasi Keluar (-)</th>
+                                <th colspan="3" class="py-2 px-3 border-r border-slate-700 bg-indigo-950">Jumlah Akhir</th>
+                                <th rowspan="2" class="py-3 px-3">Kapasitas</th>
+                            </tr>
+                            <tr class="bg-slate-800 text-slate-200 text-center text-xs font-semibold">
+                                <th class="py-2 px-2 border-r border-slate-700">L</th>
+                                <th class="py-2 px-2 border-r border-slate-700">P</th>
+                                <th class="py-2 px-2 border-r border-slate-700 bg-blue-900/50">Jml</th>
+                                <th class="py-2 px-2 border-r border-slate-700">L</th>
+                                <th class="py-2 px-2 border-r border-slate-700">P</th>
+                                <th class="py-2 px-2 border-r border-slate-700 bg-emerald-900/50">Jml</th>
+                                <th class="py-2 px-2 border-r border-slate-700">L</th>
+                                <th class="py-2 px-2 border-r border-slate-700">P</th>
+                                <th class="py-2 px-2 border-r border-slate-700 bg-rose-900/50">Jml</th>
+                                <th class="py-2 px-2 border-r border-slate-700">L</th>
+                                <th class="py-2 px-2 border-r border-slate-700">P</th>
+                                <th class="py-2 px-2 border-r border-slate-700 bg-indigo-900/50">Jml</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-rekap" class="divide-y divide-slate-200">
+                            <!-- Diisi otomatis oleh JS -->
+                        </tbody>
+                        <tfoot id="tfoot-rekap" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+                            <!-- Total Keseluruhan diisi oleh JS -->
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Visualisasi Grafik Rombel -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 no-print">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-2">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Grafik Distribusi Siswa Akhir per Rombel</h3>
+                        <p class="text-xs text-slate-500">Perbandingan jumlah Laki-laki (L) dan Perempuan (P) setelah perhitungan mutasi</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-circle-info text-blue-600"></i> Standar Rombel SD Maks. 32 Siswa
+                    </span>
+                </div>
+                <div class="h-72 w-full">
+                    <canvas id="rombelChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: MUTASI SISWA MASUK                                 -->
+        <!-- ========================================================= -->
+        <section id="view-masuk" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Form Input Mutasi Masuk -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 h-fit">
+                    <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <i class="fa-solid fa-user-plus text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Catat Mutasi Masuk</h2>
+                            <p class="text-xs text-slate-500">Siswa pindahan baru otomatis masuk ke rombel tujuan</p>
+                        </div>
+                    </div>
+
+                    <form id="form-mutasi-masuk" onsubmit="handleAddMutasiMasuk(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Masuk <span class="text-rose-500">*</span></label>
+                                <input type="date" id="masuk-tanggal" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Surat Pindah</label>
+                                <input type="text" id="masuk-surat" placeholder="Contoh: 421.2/045/2026" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa <span class="text-rose-500">*</span></label>
+                            <input type="text" id="masuk-nama" required placeholder="Masukkan nama lengkap sesuai akta/ijazah" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none uppercase">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">NISN</label>
+                                <input type="text" id="masuk-nisn" maxlength="10" placeholder="10 digit NISN" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">NIK</label>
+                                <input type="text" id="masuk-nik" maxlength="16" placeholder="16 digit NIK" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin <span class="text-rose-500">*</span></label>
+                                <select id="masuk-jk" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none bg-white">
+                                    <option value="L">Laki-laki (L)</option>
+                                    <option value="P">Perempuan (P)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Rombel Tujuan <span class="text-rose-500">*</span></label>
+                                <select id="masuk-rombel" required class="rombel-select w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none bg-white">
+                                    <!-- Diisi dinamis -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat Lahir</label>
+                                <input type="text" id="masuk-tempat-lahir" placeholder="Contoh: BEKASI" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir</label>
+                                <input type="date" id="masuk-tgl-lahir" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sekolah Asal <span class="text-rose-500">*</span></label>
+                            <input type="text" id="masuk-sekolah-asal" required placeholder="Contoh: SDN SINDANGSARI 01" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none uppercase">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Pindah / Keterangan</label>
+                            <input type="text" id="masuk-alasan" placeholder="Contoh: Mengikuti kepindahan domisili orang tua" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-plus-circle"></i>
+                            <span>Simpan Mutasi Masuk</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Tabel Riwayat Mutasi Masuk -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Buku Register Mutasi Masuk</h3>
+                            <p class="text-xs text-slate-500">Daftar siswa pindahan yang diterima di SDN Sindangsari 04</p>
+                        </div>
+                        <div class="relative w-full sm:w-56">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-masuk" oninput="renderMutasiMasuk()" placeholder="Cari nama / sekolah asal..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3 px-4">Tgl / No. Surat</th>
+                                    <th class="py-3 px-4">Identitas Siswa</th>
+                                    <th class="py-3 px-3 text-center">JK</th>
+                                    <th class="py-3 px-3">Rombel</th>
+                                    <th class="py-3 px-4">Sekolah Asal</th>
+                                    <th class="py-3 px-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-masuk" class="divide-y divide-slate-200">
+                                <!-- Diisi JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: MUTASI SISWA KELUAR                                -->
+        <!-- ========================================================= -->
+        <section id="view-keluar" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Form Input Mutasi Keluar -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 h-fit">
+                    <div class="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                            <i class="fa-solid fa-user-minus text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Catat Mutasi Keluar</h2>
+                            <p class="text-xs text-slate-500">Pilih siswa aktif dari database Dapodik</p>
+                        </div>
+                    </div>
+
+                    <form id="form-mutasi-keluar" onsubmit="handleAddMutasiKeluar(event)" class="space-y-4">
+                        <!-- Autocomplete Pencarian Siswa Aktif -->
+                        <div class="relative">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Cari & Pilih Siswa Aktif <span class="text-rose-500">*</span></label>
+                            <div class="relative">
+                                <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="keluar-search-siswa" autocomplete="off" oninput="filterSiswaAutocomplete()" onfocus="filterSiswaAutocomplete()" placeholder="Ketik nama siswa atau NISN..." class="w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none">
+                                <button type="button" onclick="clearSelectedSiswaKeluar()" id="btn-clear-siswa" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                </button>
+                            </div>
+                            <input type="hidden" id="keluar-selected-id" required>
+                            <!-- Dropdown Hasil Pencarian -->
+                            <div id="autocomplete-results" class="hidden absolute z-20 mt-1 w-full bg-white rounded-xl shadow-xl border border-slate-200 max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
+                        </div>
+
+                        <!-- Preview Data Siswa Terpilih -->
+                        <div id="selected-siswa-card" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-slate-900 text-sm" id="prev-nama">-</span>
+                                <span class="px-2 py-0.5 rounded-md font-bold bg-blue-100 text-blue-800" id="prev-rombel">-</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-slate-600 pt-1">
+                                <div>NISN: <strong id="prev-nisn" class="text-slate-800">-</strong></div>
+                                <div>JK: <strong id="prev-jk" class="text-slate-800">-</strong></div>
+                                <div class="col-span-2">NIK: <strong id="prev-nik" class="text-slate-800">-</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Keluar <span class="text-rose-500">*</span></label>
+                                <input type="date" id="keluar-tanggal" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Surat Pindah</label>
+                                <input type="text" id="keluar-surat" placeholder="Contoh: 421.2/088/2026" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Mutasi <span class="text-rose-500">*</span></label>
+                            <select id="keluar-jenis" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 outline-none bg-white">
+                                <option value="Pindah Sekolah">Pindah Sekolah (Mutasi Keluar)</option>
+                                <option value="Mengundurkan Diri">Mengundurkan Diri</option>
+                                <option value="Lulus">Lulus / Tamat Belajar</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Sekolah Tujuan <span class="text-rose-500">*</span></label>
+                            <input type="text" id="keluar-sekolah-tujuan" required placeholder="Contoh: SDN SUKARAYA 02 / SMPN 1 CABANGBUNGIN" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 outline-none uppercase">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Keluar</label>
+                            <input type="text" id="keluar-alasan" placeholder="Contoh: Pindah domisili mengikuti pekerjaan orang tua" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 outline-none">
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Proses Mutasi Keluar</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Tabel Riwayat Mutasi Keluar -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Buku Register Mutasi Keluar</h3>
+                            <p class="text-xs text-slate-500">Daftar siswa yang telah dimutasikan keluar dari SDN Sindangsari 04</p>
+                        </div>
+                        <div class="relative w-full sm:w-56">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-keluar" oninput="renderMutasiKeluar()" placeholder="Cari nama / sekolah tujuan..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3 px-4">Tgl / No. Surat</th>
+                                    <th class="py-3 px-4">Identitas Siswa</th>
+                                    <th class="py-3 px-3">Rombel Asal</th>
+                                    <th class="py-3 px-4">Jenis & Tujuan</th>
+                                    <th class="py-3 px-3 text-center">Batalkan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-keluar" class="divide-y divide-slate-200">
+                                <!-- Diisi JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: DATA MASTER SISWA (DAPODIK)                        -->
+        <!-- ========================================================= -->
+        <section id="view-master" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Database Master Peserta Didik</h2>
+                        <p class="text-xs text-slate-500">Menampilkan seluruh data dari template Dapodik beserta siswa mutasi masuk</p>
+                    </div>
+
+                    <!-- Filter Controls -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <select id="filter-master-rombel" onchange="renderMasterTable()" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-600 outline-none">
+                            <option value="ALL">Semua Rombel</option>
+                        </select>
+                        <select id="filter-master-status" onchange="renderMasterTable()" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-blue-600 outline-none">
+                            <option value="ALL">Semua Status</option>
+                            <option value="Aktif">Status: Aktif</option>
+                            <option value="Keluar">Status: Mutasi Keluar</option>
+                        </select>
+                        <div class="relative w-full sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-master" oninput="renderMasterTable()" placeholder="Cari Nama, NISN, atau NIK..." class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto max-h-[65vh]">
+                    <table class="w-full text-xs text-left relative">
+                        <thead class="bg-slate-900 text-white font-semibold sticky top-0 z-10">
+                            <tr>
+                                <th class="py-3 px-4 w-12">No</th>
+                                <th class="py-3 px-4">Nama Peserta Didik</th>
+                                <th class="py-3 px-3">Rombel</th>
+                                <th class="py-3 px-3 text-center">JK</th>
+                                <th class="py-3 px-3">NISN</th>
+                                <th class="py-3 px-3">NIK</th>
+                                <th class="py-3 px-4">Tempat, Tgl Lahir</th>
+                                <th class="py-3 px-3 text-center">Sumber</th>
+                                <th class="py-3 px-4 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-master" class="divide-y divide-slate-200">
+                            <!-- Diisi JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                    <span id="master-showing-info">Menampilkan 218 dari 218 peserta didik</span>
+                    <span>SD Negeri Sindangsari 04</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL UPLOAD TEMPLATE DAPODIK (.XLSX / .XLS)              -->
+    <!-- ========================================================= -->
+    <div id="modal-upload" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-file-excel text-emerald-400 text-lg"></i>
+                    <h3 class="font-bold text-base">Upload Template Daftar PD (Dapodik)</h3>
+                </div>
+                <button onclick="closeUploadModal()" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
+                    <p class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-info text-blue-600"></i> Kompatibilitas Otomatis Template Dapodik:</p>
+                    <p class="text-blue-800/90 leading-relaxed">Sistem secara otomatis membaca file unduhan Dapodik (<code class="bg-blue-100 px-1 rounded">daftar_pd-*.xlsx</code>), mendeteksi header pada <strong>baris ke-5</strong>, melewati sub-header baris ke-6, dan mengimpor data siswa mulai <strong>baris ke-7</strong>.</p>
+                </div>
+
+                <!-- Dropzone -->
+                <label id="dropzone" for="input-excel-dapodik" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 hover:border-blue-600 rounded-2xl bg-slate-50 hover:bg-blue-50/40 transition-all cursor-pointer p-5 text-center">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center mb-3">
+                        <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-800">Klik untuk memilih file atau seret file ke sini</p>
+                    <p class="text-xs text-slate-500 mt-1">Format didukung: <strong>.xlsx</strong> atau <strong>.xls</strong> (Maks. 10 MB)</p>
+                    <input id="input-excel-dapodik" type="file" accept=".xlsx,.xls" class="hidden" onchange="handleDapodikFileUpload(event)">
+                </label>
+
+                <div class="flex items-center justify-between pt-2">
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="chk-keep-mutasi" checked class="rounded text-blue-600 focus:ring-blue-500">
+                        <span>Pertahankan riwayat mutasi masuk/keluar yang sudah dicatat</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeUploadModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL KONFIRMASI RESET DATA AWAL                          -->
+    <!-- ========================================================= -->
+    <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="p-6 text-center space-y-3">
+                <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-900">Kembalikan ke Data Awal Dapodik?</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">Tindakan ini akan memuat ulang <strong>218 data siswa awal SD Negeri Sindangsari 04</strong> dan menghapus catatan mutasi yang tersimpan di browser ini.</p>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">Batal</button>
+                <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer">Ya, Reset Data</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT APPLICATION LOGIC & PRELOADED 218 STUDENTS     -->
+    <!-- ========================================================= -->
+    <script>
+        // Dataset Awal 218 Peserta Didik SD Negeri Sindangsari 04 (dari daftar_pd-SD NEGERI SINDANGSARI 04-2026-11-24 16_32_16.xlsx)
+        const INITIAL_STUDENTS = [
+            {"id": "PD-001", "nama": "ABDULLOH KHOIRUL AZZAM", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3194912142", "tempatLahir": "BEKASI", "tanggalLahir": "2019-04-13", "nik": "3216161304190002", "agama": "Islam", "alamat": "KAMPUNG WANGKAL", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-002", "nama": "ADIFFA FUTRI ARYADI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3209922584", "tempatLahir": "BEKASI", "tanggalLahir": "2020-05-04", "nik": "3216164405200002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-003", "nama": "AHMAD SYAHRUL ANWAR", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3197855556", "tempatLahir": "BEKASI", "tanggalLahir": "2019-07-21", "nik": "3216142107190001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-004", "nama": "AINI FAHYATI RAMADANI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3191230098", "tempatLahir": "BEKASI", "tanggalLahir": "2019-05-16", "nik": "3275015605190008", "agama": "Islam", "alamat": "KP. PULOGELATIK RT. 003/004", "sekolahAsal": ""},
+            {"id": "PD-005", "nama": "ALFARIZKY JUNIOR", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3192773401", "tempatLahir": "BEKASI", "tanggalLahir": "2019-06-21", "nik": "3275042106190008", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-006", "nama": "AYU DEWI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3197393886", "tempatLahir": "BEKASI", "tanggalLahir": "2019-09-29", "nik": "3216096909190005", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-007", "nama": "AZWA ZAHIRAH SYAKIRAH", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3205691483", "tempatLahir": "KABUPATEN BEKASI", "tanggalLahir": "2020-06-28", "nik": "3216166806200002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-008", "nama": "BAGAS HERMANTO", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3196762815", "tempatLahir": "BEKASI", "tanggalLahir": "2019-07-05", "nik": "3216160507190001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-009", "nama": "BAYU SAMUDRA", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3195874393", "tempatLahir": "BEKASI", "tanggalLahir": "2019-02-08", "nik": "3216140802190001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-010", "nama": "BUNGA SEFTYANI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3195382765", "tempatLahir": "BEKASI", "tanggalLahir": "2019-09-23", "nik": "3216146309190001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-011", "nama": "DEDE VAREL SETIAWAN", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3207840981", "tempatLahir": "BOGOR", "tanggalLahir": "2020-01-03", "nik": "3216160301200002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-012", "nama": "DESWITA SELMIRA", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3190424333", "tempatLahir": "BEKASI", "tanggalLahir": "2019-12-13", "nik": "3216165312190001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "TK TERBIT FAJAR"},
+            {"id": "PD-013", "nama": "EVA MAYANGSARI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3209201125", "tempatLahir": "BEKASI", "tanggalLahir": "2020-05-21", "nik": "3216166105200001", "agama": "Islam", "alamat": "KP. CANGKRING", "sekolahAsal": "KB AL-MUMTAZ"},
+            {"id": "PD-014", "nama": "JIHAN BAHIRA MAHESWARI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3202997708", "tempatLahir": "BEKASI", "tanggalLahir": "2020-01-04", "nik": "3216164401200001", "agama": "Islam", "alamat": "KP. PULOTANJUNG RT.001/001", "sekolahAsal": ""},
+            {"id": "PD-015", "nama": "JUHAINA ZAHRA", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3180604202", "tempatLahir": "BEKASI", "tanggalLahir": "2018-10-04", "nik": "3276074410180006", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "TK TERBIT FAJAR"},
+            {"id": "PD-016", "nama": "KHIANA ALLIFAH", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3197513091", "tempatLahir": "BEKASI", "tanggalLahir": "2019-02-25", "nik": "3216166502190002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-017", "nama": "KUSNA NUR CANTIKA", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3190522026", "tempatLahir": "BEKASI", "tanggalLahir": "2019-01-20", "nik": "3216146001190001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-018", "nama": "M. YUSUF RAMADAN", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3200933150", "tempatLahir": "BEKASI", "tanggalLahir": "2020-05-17", "nik": "3216161705200001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "TK TERBIT FAJAR"},
+            {"id": "PD-019", "nama": "MUHAMAD DEVAN REFANDA", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3193518826", "tempatLahir": "BEKASI", "tanggalLahir": "2019-11-13", "nik": "3216161311190001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-020", "nama": "MUHAMAD ILHAM", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3200556099", "tempatLahir": "BEKASI", "tanggalLahir": "2020-01-05", "nik": "3216160501200002", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-021", "nama": "MUHAMAD RAFIQ", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3196919654", "tempatLahir": "BEKASI", "tanggalLahir": "2019-04-17", "nik": "3216141704190003", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "TK TERBIT FAJAR"},
+            {"id": "PD-022", "nama": "MUHAMMAD ARIFIN", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3205486825", "tempatLahir": "BEKASI", "tanggalLahir": "2020-05-29", "nik": "3216162905200003", "agama": "Islam", "alamat": "KP. PUTAT", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-023", "nama": "MUHAMMAD BILAL BAHIR", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3202322031", "tempatLahir": "BEKASI", "tanggalLahir": "2020-04-04", "nik": "3216160404200003", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "TK TERBIT FAJAR"},
+            {"id": "PD-024", "nama": "MUHAMMAD HILMI ALI RAMDANI", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3208538071", "tempatLahir": "BEKASI", "tanggalLahir": "2020-03-03", "nik": "3216160303200001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-025", "nama": "MUHAMMAD NUR SYEKHAN GUNAWAN", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3203536348", "tempatLahir": "PURWAKARTA", "tanggalLahir": "2020-02-22", "nik": "3214082202200001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "TK TERBIT FAJAR"},
+            {"id": "PD-026", "nama": "NAZWA RIANTI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3195972397", "tempatLahir": "BEKASI", "tanggalLahir": "2019-08-28", "nik": "3216146808190001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "TK TERBIT FAJAR"},
+            {"id": "PD-027", "nama": "NURAZIZAH RAMADANI", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3193184135", "tempatLahir": "BEKASI", "tanggalLahir": "2019-05-24", "nik": "3216146405190001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-028", "nama": "PADLI", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3196136943", "tempatLahir": "BEKASI", "tanggalLahir": "2019-03-05", "nik": "3216140503190001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-029", "nama": "PUTRA WIJAYA KUSUMA", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3204057519", "tempatLahir": "BEKASI", "tanggalLahir": "2020-03-08", "nik": "3216160803200001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-030", "nama": "RAFLI NURHIDAYAT TULLAH", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3193424989", "tempatLahir": "BEKASI", "tanggalLahir": "2019-08-02", "nik": "3216140208190003", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-031", "nama": "RAHMAT IRAWAN", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3208149776", "tempatLahir": "BEKASI", "tanggalLahir": "2020-03-15", "nik": "3216161503200005", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-032", "nama": "RIZKIA MAULIDDINA", "rombel": "Kelas 1", "nipd": "", "jk": "P", "nisn": "3191334262", "tempatLahir": "KABUPATEN BEKASI", "tanggalLahir": "2019-11-05", "nik": "3216144511190004", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-033", "nama": "SATRIA ARYA KUSUMA", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3199467171", "tempatLahir": "BEKASI", "tanggalLahir": "2019-09-25", "nik": "3216142509190002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-034", "nama": "VANIA TISYA AZKHAIRA", "rombel": "Kelas 1", "nipd": "252601033", "jk": "P", "nisn": "3194187670", "tempatLahir": "BEKASI", "tanggalLahir": "2019-07-02", "nik": "3216164207190002", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-035", "nama": "YUSUF ADHARI", "rombel": "Kelas 1", "nipd": "", "jk": "L", "nisn": "3198612425", "tempatLahir": "BEKASI", "tanggalLahir": "2019-08-13", "nik": "3216141308190003", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-036", "nama": "AISYAH HAYATUL HILYA", "rombel": "Kelas 2", "nipd": "252601001", "jk": "P", "nisn": "3194940524", "tempatLahir": "BEKASI", "tanggalLahir": "2019-07-11", "nik": "3216161610130007", "agama": "Islam", "alamat": "KP. PULONGANDANG", "sekolahAsal": ""},
+            {"id": "PD-037", "nama": "ALBI LUTFI", "rombel": "Kelas 2", "nipd": "252601002", "jk": "L", "nisn": "3187216417", "tempatLahir": "BEKAS", "tanggalLahir": "2018-05-11", "nik": "3216161105180003", "agama": "Islam", "alamat": "KP. PULOEGALATIK", "sekolahAsal": ""},
+            {"id": "PD-038", "nama": "ATHARAUF FALLAH SADAM", "rombel": "Kelas 2", "nipd": "252601003", "jk": "L", "nisn": "3188517868", "tempatLahir": "BEKASI", "tanggalLahir": "2018-12-09", "nik": "3216160912180003", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-039", "nama": "AULIA PUTRI", "rombel": "Kelas 2", "nipd": "252601004", "jk": "P", "nisn": "3192805683", "tempatLahir": "BEKASI", "tanggalLahir": "2019-04-13", "nik": "3216165304190003", "agama": "Islam", "alamat": "KP. PUTAT", "sekolahAsal": ""},
+            {"id": "PD-040", "nama": "AULIA SAPITRI", "rombel": "Kelas 2", "nipd": "252601005", "jk": "P", "nisn": "3181482672", "tempatLahir": "BEKASI", "tanggalLahir": "2018-12-04", "nik": "3216144412180002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-041", "nama": "AULIA SEPTIYANI", "rombel": "Kelas 2", "nipd": "252601006", "jk": "P", "nisn": "3189343569", "tempatLahir": "BEKASI", "tanggalLahir": "2018-09-19", "nik": "3216145909180004", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-042", "nama": "AURA SELVIANI", "rombel": "Kelas 2", "nipd": "252601007", "jk": "P", "nisn": "3180242291", "tempatLahir": "BEKASI", "tanggalLahir": "2018-09-10", "nik": "3216145009180001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-043", "nama": "DELLA PUTRI ISKANDAR", "rombel": "Kelas 2", "nipd": "252601009", "jk": "P", "nisn": "3195863015", "tempatLahir": "BEKASI", "tanggalLahir": "2019-01-03", "nik": "3216164301190003", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-044", "nama": "FAUJIAH RADIPA", "rombel": "Kelas 2", "nipd": "252601010", "jk": "P", "nisn": "", "tempatLahir": "BEKASI", "tanggalLahir": "2019-01-29", "nik": "3216146901190001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-045", "nama": "GIBRAN MALIK SYAQUILI", "rombel": "Kelas 2", "nipd": "252601011", "jk": "L", "nisn": "3181401351", "tempatLahir": "BEKASI", "tanggalLahir": "2018-08-28", "nik": "3216142808180002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-046", "nama": "HAFIZ RAFIF HIDAYAT", "rombel": "Kelas 2", "nipd": "252601012", "jk": "L", "nisn": "3192859365", "tempatLahir": "BEKASI", "tanggalLahir": "2019-06-25", "nik": "3216142506190003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-047", "nama": "HAFIZ WARDANI", "rombel": "Kelas 2", "nipd": "252601013", "jk": "L", "nisn": "3186460283", "tempatLahir": "BEKASI", "tanggalLahir": "2018-07-05", "nik": "3216140507180003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-048", "nama": "KEYSHA NAURA AZZAHRA", "rombel": "Kelas 2", "nipd": "252601014", "jk": "P", "nisn": "3194965461", "tempatLahir": "KARAWANG", "tanggalLahir": "2019-04-05", "nik": "3215114504190002", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-049", "nama": "KHAIRUL HADI", "rombel": "Kelas 2", "nipd": "252601015", "jk": "L", "nisn": "3191123103", "tempatLahir": "BEKASI", "tanggalLahir": "2019-06-20", "nik": "3216162006190001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-050", "nama": "KHOERU ZADIT TAQWA", "rombel": "Kelas 2", "nipd": "252601016", "jk": "L", "nisn": "3186664352", "tempatLahir": "BEKASI", "tanggalLahir": "2018-10-25", "nik": "3216142510180001", "agama": "Islam", "alamat": "KP. GALIAN", "sekolahAsal": ""},
+            {"id": "PD-051", "nama": "KHOIRUL ANAM", "rombel": "Kelas 2", "nipd": "252601017", "jk": "L", "nisn": "3187702989", "tempatLahir": "BEKASI", "tanggalLahir": "2018-08-11", "nik": "3216141108180003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-052", "nama": "M. PAHRI", "rombel": "Kelas 2", "nipd": "252601019", "jk": "L", "nisn": "3192594666", "tempatLahir": "BEKASI", "tanggalLahir": "2019-04-01", "nik": "3216140104190003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-053", "nama": "MAULANA BINTANG", "rombel": "Kelas 2", "nipd": "252601020", "jk": "L", "nisn": "3184207424", "tempatLahir": "BEKASI", "tanggalLahir": "2018-04-30", "nik": "3216163004180003", "agama": "Islam", "alamat": "KP. PULOTAPIS", "sekolahAsal": ""},
+            {"id": "PD-054", "nama": "MUHAMAD AFIF ALFAHRI", "rombel": "Kelas 2", "nipd": "252601021", "jk": "L", "nisn": "3181991536", "tempatLahir": "BEKASI", "tanggalLahir": "2018-10-17", "nik": "3216161710180005", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-055", "nama": "NABILA AISYAH PUTRI", "rombel": "Kelas 2", "nipd": "252601023", "jk": "P", "nisn": "3187473177", "tempatLahir": "BEKASI", "tanggalLahir": "2018-11-02", "nik": "3216164211180003", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-056", "nama": "NAUVAL LAFIFUDIN MUTASHAM", "rombel": "Kelas 2", "nipd": "252601024", "jk": "L", "nisn": "3189667832", "tempatLahir": "BEKASI", "tanggalLahir": "2018-05-27", "nik": "3216142705180002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-057", "nama": "PUTRI PUSPITA SARI", "rombel": "Kelas 2", "nipd": "252601025", "jk": "P", "nisn": "3176110985", "tempatLahir": "BEKASI", "tanggalLahir": "2017-05-02", "nik": "3216144205170002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-058", "nama": "REGINA PUTRI", "rombel": "Kelas 2", "nipd": "252601026", "jk": "P", "nisn": "3182775834", "tempatLahir": "BEKASI", "tanggalLahir": "2018-05-25", "nik": "3216146505180004", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-059", "nama": "RENDI ISTIYAN", "rombel": "Kelas 2", "nipd": "252601027", "jk": "L", "nisn": "3192843285", "tempatLahir": "BEKASI", "tanggalLahir": "2019-02-14", "nik": "", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-060", "nama": "REY AZKA AL- MUBAROK", "rombel": "Kelas 2", "nipd": "252601028", "jk": "L", "nisn": "3190611042", "tempatLahir": "BEKASI", "tanggalLahir": "2019-06-23", "nik": "3216162305190003", "agama": "Islam", "alamat": "KP. PUTAT", "sekolahAsal": ""},
+            {"id": "PD-061", "nama": "SILVIA AGUSTIN", "rombel": "Kelas 2", "nipd": "", "jk": "P", "nisn": "3187357250", "tempatLahir": "BEKASI", "tanggalLahir": "2018-08-28", "nik": "3216146808180001", "agama": "Islam", "alamat": "-", "sekolahAsal": ""},
+            {"id": "PD-062", "nama": "SITI HERLINAH", "rombel": "Kelas 2", "nipd": "252601030", "jk": "P", "nisn": "3180436648", "tempatLahir": "KABUPATEN BEKASI", "tanggalLahir": "2018-11-02", "nik": "3216144211180001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-063", "nama": "SRI RAHAYU", "rombel": "Kelas 2", "nipd": "252601031", "jk": "P", "nisn": "3189939036", "tempatLahir": "BEKASI", "tanggalLahir": "2018-09-23", "nik": "3216166309180001", "agama": "Islam", "alamat": "KP. PUOTAPIS", "sekolahAsal": ""},
+            {"id": "PD-064", "nama": "TASYA ROSMALA", "rombel": "Kelas 2", "nipd": "252601032", "jk": "P", "nisn": "3189698426", "tempatLahir": "BEKASI", "tanggalLahir": "2018-06-06", "nik": "3216144606180003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-065", "nama": "WULANDARI", "rombel": "Kelas 2", "nipd": "252601034", "jk": "P", "nisn": "3196575983", "tempatLahir": "BEKASI", "tanggalLahir": "2019-06-30", "nik": "3216167006190002", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-066", "nama": "ZELINE NEIMA FAUZI", "rombel": "Kelas 2", "nipd": "252601035", "jk": "P", "nisn": "3183788174", "tempatLahir": "BEKASI", "tanggalLahir": "2018-12-27", "nik": "3216166712180003", "agama": "Islam", "alamat": "KP. GARON TIMUR", "sekolahAsal": ""},
+            {"id": "PD-067", "nama": "ADELIA ANANDA PUTRI", "rombel": "Kelas 3", "nipd": "242501028", "jk": "P", "nisn": "3184278852", "tempatLahir": "BEKASI", "tanggalLahir": "2018-03-11", "nik": "3216145103180002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-068", "nama": "ADIFA BILQISH MALAYEKA", "rombel": "Kelas 3", "nipd": "242501005", "jk": "P", "nisn": "3176256787", "tempatLahir": "BOGOR", "tanggalLahir": "2017-11-12", "nik": "3271065211170002", "agama": "Islam", "alamat": "JL DAHLIA UJUNG", "sekolahAsal": ""},
+            {"id": "PD-069", "nama": "ADIFA SHAUMI ZAHRA", "rombel": "Kelas 3", "nipd": "", "jk": "P", "nisn": "3181595978", "tempatLahir": "KARAWANG", "tanggalLahir": "2018-05-23", "nik": "3215076305180001", "agama": "Islam", "alamat": "JUNTI TIMUT", "sekolahAsal": ""},
+            {"id": "PD-070", "nama": "ALI AKBAR FAIRUZ ALFARIZKY", "rombel": "Kelas 3", "nipd": "242501013", "jk": "L", "nisn": "3177453285", "tempatLahir": "BEKASI", "tanggalLahir": "2017-11-04", "nik": "3216160411170003", "agama": "Islam", "alamat": "KP PULO TANJUNG", "sekolahAsal": ""},
+            {"id": "PD-071", "nama": "ALIFFAH KHOIRUNISAH", "rombel": "Kelas 3", "nipd": "242501010", "jk": "P", "nisn": "3183248014", "tempatLahir": "JAKARTA", "tanggalLahir": "2018-09-10", "nik": "3172035009180004", "agama": "Islam", "alamat": "KP PUTAT", "sekolahAsal": ""},
+            {"id": "PD-072", "nama": "ANISA PUTRI", "rombel": "Kelas 3", "nipd": "242501006", "jk": "P", "nisn": "3164980487", "tempatLahir": "BEKASI", "tanggalLahir": "2016-06-17", "nik": "3216145706160002", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-073", "nama": "ARBANI YAZIS", "rombel": "Kelas 3", "nipd": "242501012", "jk": "L", "nisn": "3177345043", "tempatLahir": "BEKASI", "tanggalLahir": "2017-04-27", "nik": "3216162704170003", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-074", "nama": "ARPAH APRIYANI", "rombel": "Kelas 3", "nipd": "242501001", "jk": "P", "nisn": "3188600425", "tempatLahir": "BEKASI", "tanggalLahir": "2018-04-01", "nik": "3216164104180001", "agama": "Islam", "alamat": "KP PULO TAPIS", "sekolahAsal": ""},
+            {"id": "PD-075", "nama": "AULIA ALKIA ZAHRA", "rombel": "Kelas 3", "nipd": "242501020", "jk": "P", "nisn": "3183372652", "tempatLahir": "BEKASI", "tanggalLahir": "2018-02-26", "nik": "3216166602180003", "agama": "Islam", "alamat": "KP PULO TANJUNG", "sekolahAsal": ""},
+            {"id": "PD-076", "nama": "AURA IMANIA PUTRI", "rombel": "Kelas 3", "nipd": "242501030", "jk": "P", "nisn": "3170972532", "tempatLahir": "BEKASI", "tanggalLahir": "2017-11-20", "nik": "3216146011170002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-077", "nama": "AZRIEL MAULANA PRATAMA", "rombel": "Kelas 3", "nipd": "242501024", "jk": "L", "nisn": "3171425521", "tempatLahir": "BEKASI", "tanggalLahir": "2017-12-09", "nik": "3216160912170001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-078", "nama": "AZZAM KHALIF", "rombel": "Kelas 3", "nipd": "242501008", "jk": "L", "nisn": "3174768380", "tempatLahir": "BEKASI", "tanggalLahir": "2017-11-09", "nik": "3216140911170004", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-079", "nama": "BIMA", "rombel": "Kelas 3", "nipd": "242501026", "jk": "L", "nisn": "3175011595", "tempatLahir": "BEKASI", "tanggalLahir": "2017-10-15", "nik": "3216161510170003", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-080", "nama": "CANTIKA CAHAYA ANUGRAH", "rombel": "Kelas 3", "nipd": "242501022", "jk": "P", "nisn": "3182666600", "tempatLahir": "BEKASI", "tanggalLahir": "2018-07-17", "nik": "3216165707180002", "agama": "Islam", "alamat": "KP. PUTAT", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-081", "nama": "DIMAS ALDIANSYAH", "rombel": "Kelas 3", "nipd": "242501003", "jk": "L", "nisn": "3177245114", "tempatLahir": "BEKASI", "tanggalLahir": "2017-01-06", "nik": "3216150601170002", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-082", "nama": "DINIE HANIFAH", "rombel": "Kelas 3", "nipd": "242501023", "jk": "P", "nisn": "3179953115", "tempatLahir": "BEKASI", "tanggalLahir": "2017-11-25", "nik": "3216166511170001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-083", "nama": "HADI PERMANA KHOIRUDIN", "rombel": "Kelas 3", "nipd": "242501019", "jk": "L", "nisn": "3189497735", "tempatLahir": "BEKASI", "tanggalLahir": "2018-04-18", "nik": "3216141804180004", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-084", "nama": "MARWAH AINAYYA MAULIDA", "rombel": "Kelas 3", "nipd": "242501029", "jk": "P", "nisn": "3174686488", "tempatLahir": "BEKASI", "tanggalLahir": "2017-11-30", "nik": "3216167011170002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-085", "nama": "MAULANA ATTAR ASYKIN", "rombel": "Kelas 3", "nipd": "", "jk": "L", "nisn": "3188450940", "tempatLahir": "BEKASI", "tanggalLahir": "2018-02-05", "nik": "3216160502180001", "agama": "Islam", "alamat": "KP. PULO LANDAK", "sekolahAsal": "TK FLAMBOYAN PINTAR"},
+            {"id": "PD-086", "nama": "MELDA DEWI ALISYA", "rombel": "Kelas 3", "nipd": "242501021", "jk": "P", "nisn": "3185361652", "tempatLahir": "BEKASI", "tanggalLahir": "2018-03-09", "nik": "3216164903180003", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-087", "nama": "MUHAMAD ABDUL KAKA", "rombel": "Kelas 3", "nipd": "242501015", "jk": "L", "nisn": "3175483369", "tempatLahir": "BEKASI", "tanggalLahir": "2017-07-27", "nik": "3216142707170002", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-088", "nama": "MUHAMAD NAUFAN RASYID", "rombel": "Kelas 3", "nipd": "242501032", "jk": "L", "nisn": "3175815778", "tempatLahir": "BEKASI", "tanggalLahir": "2017-10-21", "nik": "3216162110170003", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-089", "nama": "MUHAMAD RUDI GUNAWAN", "rombel": "Kelas 3", "nipd": "242501004", "jk": "L", "nisn": "3181558165", "tempatLahir": "BEKASI", "tanggalLahir": "2018-06-29", "nik": "3216142906180004", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-090", "nama": "MUHAMMAD ABIDAL FAHRI", "rombel": "Kelas 3", "nipd": "242501002", "jk": "L", "nisn": "3184389657", "tempatLahir": "BOGOR", "tanggalLahir": "2018-04-07", "nik": "3271050704180005", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-091", "nama": "NAYLA SALSA BILA", "rombel": "Kelas 3", "nipd": "242501007", "jk": "P", "nisn": "3187135646", "tempatLahir": "BEKASI", "tanggalLahir": "2018-08-24", "nik": "3216146408180002", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-092", "nama": "RAHMA JANATUL UMROH", "rombel": "Kelas 3", "nipd": "242501018", "jk": "P", "nisn": "3185252782", "tempatLahir": "BEKASI", "tanggalLahir": "2018-04-07", "nik": "3216144704180001", "agama": "Islam", "alamat": "JL RAYA CABANGBUNGIN", "sekolahAsal": ""},
+            {"id": "PD-093", "nama": "RAMDHAN AL FARIZI", "rombel": "Kelas 3", "nipd": "", "jk": "L", "nisn": "3177144740", "tempatLahir": "BEKASI", "tanggalLahir": "2017-06-07", "nik": "3216140706170002", "agama": "Islam", "alamat": "UJUNGHARAPAN", "sekolahAsal": ""},
+            {"id": "PD-094", "nama": "RIZWAN KHAMIL PURWANTO", "rombel": "Kelas 3", "nipd": "242501025", "jk": "L", "nisn": "3188291214", "tempatLahir": "BEKASI", "tanggalLahir": "2018-04-18", "nik": "3216191804180002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-095", "nama": "ROHMAH PUTRI KHUSUMAH", "rombel": "Kelas 3", "nipd": "242501011", "jk": "P", "nisn": "3166912957", "tempatLahir": "BEKASI", "tanggalLahir": "2016-10-26", "nik": "3216146610160002", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-096", "nama": "SINTA BELA", "rombel": "Kelas 3", "nipd": "242501009", "jk": "P", "nisn": "3181247409", "tempatLahir": "BEKASI", "tanggalLahir": "2018-02-20", "nik": "3216146002180001", "agama": "Islam", "alamat": "KP PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-097", "nama": "ABIDAH LAILATUL HASANAH", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3170804059", "tempatLahir": "BEKASI", "tanggalLahir": "2017-05-25", "nik": "3216166505170001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-098", "nama": "AHLAM ARISKA RAMDANI", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3204058316", "tempatLahir": "BEKASI", "tanggalLahir": "2016-08-16", "nik": "3216165608160002", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-099", "nama": "AISYAH SAFFIA PUTRI", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3169509539", "tempatLahir": "BEKASI", "tanggalLahir": "2016-08-24", "nik": "3216166408160001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-100", "nama": "AJENG RETNO", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3173775959", "tempatLahir": "BEKASI", "tanggalLahir": "2017-05-27", "nik": "3216146705170001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-101", "nama": "AKMAL AL FARIZI", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3164739275", "tempatLahir": "BEKASI", "tanggalLahir": "2016-11-01", "nik": "3216140111160002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-102", "nama": "AL FAJAR", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3165565536", "tempatLahir": "BEKASI", "tanggalLahir": "2016-03-31", "nik": "3216143103160001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-103", "nama": "AL FATHAR RAYYANKA SIDIQ", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3161599941", "tempatLahir": "BEKASI", "tanggalLahir": "2016-08-17", "nik": "3216161708160001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-104", "nama": "AL FATIR", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3170895714", "tempatLahir": "BEKASI", "tanggalLahir": "2017-07-19", "nik": "3216161907170001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-105", "nama": "ALIP", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3160899984", "tempatLahir": "BEKASI", "tanggalLahir": "2016-03-28", "nik": "3216142803160002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-106", "nama": "ANATASYA WIBOWO", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3160706190", "tempatLahir": "BEKASI", "tanggalLahir": "2016-11-29", "nik": "3216166911160001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-107", "nama": "Anis Rahmadani", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3177797008", "tempatLahir": "Bekasi", "tanggalLahir": "2017-06-02", "nik": "3216144206170002", "agama": "Islam", "alamat": "kp pulo gelatik", "sekolahAsal": "SPS FLAMBOYAN"},
+            {"id": "PD-108", "nama": "ANIYA", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3174994496", "tempatLahir": "BEKASI", "tanggalLahir": "2017-04-12", "nik": "3216145204170001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-109", "nama": "ASRI WIJAYA", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3178928374", "tempatLahir": "BEKASI", "tanggalLahir": "2017-01-21", "nik": "3216096101170003", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-110", "nama": "ATAYA SHAKILLA ANANDIFFA", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3176755855", "tempatLahir": "BEKASI", "tanggalLahir": "2017-08-20", "nik": "3216166008170003", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-111", "nama": "DAFFA ALFARIZY", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3168260236", "tempatLahir": "BEKASI", "tanggalLahir": "2016-06-19", "nik": "3216141906160003", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-112", "nama": "DESITA LESTARI", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3166310007", "tempatLahir": "BEKASI", "tanggalLahir": "2016-12-10", "nik": "3216145012160001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-113", "nama": "DIRWAN", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3175848269", "tempatLahir": "BEKASI", "tanggalLahir": "2017-06-11", "nik": "3216161106170002", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-114", "nama": "FAHMI MAULANA", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3151204881", "tempatLahir": "BEKASI", "tanggalLahir": "2015-11-22", "nik": "3216142211150003", "agama": "Islam", "alamat": "KP.PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-115", "nama": "FAISAL HILAL RAMADHAN", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3177452452", "tempatLahir": "BEKASI", "tanggalLahir": "2017-06-13", "nik": "3216141306170005", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-116", "nama": "HANI ULWA AUFI", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3166717764", "tempatLahir": "BEKASI", "tanggalLahir": "2016-09-11", "nik": "3216145109160001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-117", "nama": "KANAYA PUTRI RAMADHITA", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3179135512", "tempatLahir": "BEKASI", "tanggalLahir": "2017-05-31", "nik": "3216107105170003", "agama": "Islam", "alamat": "-", "sekolahAsal": ""},
+            {"id": "PD-118", "nama": "LUSIH SULISTIAWATI", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3169178160", "tempatLahir": "BEKASI", "tanggalLahir": "2016-04-16", "nik": "3216145604160002", "agama": "Islam", "alamat": "KP. PULOGELATIK RT.003/004", "sekolahAsal": ""},
+            {"id": "PD-119", "nama": "M. AL FATUR", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3175717315", "tempatLahir": "BEKASI", "tanggalLahir": "2017-08-06", "nik": "3216140608170005", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-120", "nama": "M. ANGGA SYAHPUTRA", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3174662125", "tempatLahir": "Bekasi", "tanggalLahir": "2017-02-20", "nik": "3216142002170001", "agama": "Islam", "alamat": "-", "sekolahAsal": ""},
+            {"id": "PD-121", "nama": "M. RIZKY DWI SAPUTRA", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3150155973", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-10", "nik": "3216141009150005", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-122", "nama": "M. SOLIHIN", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3161051873", "tempatLahir": "BEKASI", "tanggalLahir": "2016-02-05", "nik": "3216140502160001", "agama": "Islam", "alamat": "KP. PUTAT", "sekolahAsal": ""},
+            {"id": "PD-123", "nama": "MUHAMAD IRVAN", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3173987576", "tempatLahir": "JAKARTA", "tanggalLahir": "2017-04-23", "nik": "3172032304170001", "agama": "Islam", "alamat": "KP. PUTAT RT.002/001", "sekolahAsal": ""},
+            {"id": "PD-124", "nama": "MUHAMAD NUR RIZKY MAULANA", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3174458882", "tempatLahir": "BEKASI", "tanggalLahir": "2017-07-23", "nik": "3216162307170001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-125", "nama": "MUHAMMAD NAZ MUDIN", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3169819933", "tempatLahir": "BEKASI", "tanggalLahir": "2016-07-31", "nik": "3216143107160002", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-126", "nama": "MUHAMMAD RIDWAN SAPUTRA", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3169297837", "tempatLahir": "BEKASI", "tanggalLahir": "2016-10-01", "nik": "3216160110160005", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-127", "nama": "NABILAH", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "", "tempatLahir": "BEKASI", "tanggalLahir": "2017-01-27", "nik": "3216146701170002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-128", "nama": "NADIA", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3166695965", "tempatLahir": "BEKASI", "tanggalLahir": "2016-06-18", "nik": "3216145806160003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-129", "nama": "NUR BUNGA", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3163097746", "tempatLahir": "BEKASI", "tanggalLahir": "2016-08-29", "nik": "3216146908160001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-130", "nama": "NUROH PUTRI AZIZAH", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3173402025", "tempatLahir": "BEKASI", "tanggalLahir": "2017-04-28", "nik": "3216146804170002", "agama": "Islam", "alamat": "KP. PULOGELATIK RT.002/004", "sekolahAsal": ""},
+            {"id": "PD-131", "nama": "PATUR ROHMAN", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3173457424", "tempatLahir": "BEKASI", "tanggalLahir": "2017-07-13", "nik": "3216161307170003", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-132", "nama": "REIKI SAVIAN AL TEZA", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3164066846", "tempatLahir": "BREBES", "tanggalLahir": "2016-06-23", "nik": "3216162306160001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-133", "nama": "SAFIRA", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3172894770", "tempatLahir": "BEKASI", "tanggalLahir": "2017-04-28", "nik": "3216166804170001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-134", "nama": "SAHRUL ROMADHON", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "3161450407", "tempatLahir": "Cahaya Baru", "tanggalLahir": "2016-06-08", "nik": "1308070806160001", "agama": "Islam", "alamat": "Jl. Tondano Ujung Sidamukti", "sekolahAsal": ""},
+            {"id": "PD-135", "nama": "SHOLEH", "rombel": "Kelas 4", "nipd": "", "jk": "L", "nisn": "", "tempatLahir": "BEKASI", "tanggalLahir": "2016-07-16", "nik": "3216141607160005", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-136", "nama": "SYAHIRA SALSABILLA", "rombel": "Kelas 4", "nipd": "", "jk": "P", "nisn": "3169067615", "tempatLahir": "BEKASI", "tanggalLahir": "2016-07-01", "nik": "3216144107160001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-137", "nama": "AHMAD AUFA NIZAR SAFE'I", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3159505196", "tempatLahir": "BEKASI", "tanggalLahir": "2015-07-10", "nik": "3216161007150003", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-138", "nama": "AIDA AZKIA MUHAJIROH", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3158956449", "tempatLahir": "BEKASI", "tanggalLahir": "2015-08-06", "nik": "3216164608150002", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-139", "nama": "ALGIS GANENDRA ARDANI", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3160474623", "tempatLahir": "BEKASI", "tanggalLahir": "2016-02-02", "nik": "3216140202160001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-140", "nama": "ALIKA PUTRI", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3167948244", "tempatLahir": "BEKASI", "tanggalLahir": "2016-05-14", "nik": "3216165405160002", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-141", "nama": "ALKHALIFI ZIKRY HADY", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3168562880", "tempatLahir": "BEKASI", "tanggalLahir": "2016-11-08", "nik": "3216140811160002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-142", "nama": "ANI", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3154248122", "tempatLahir": "BEKASI", "tanggalLahir": "2015-01-03", "nik": "3216144301150004", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-143", "nama": "AQTAR MAULANA YUSUP", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3154358950", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-10", "nik": "3216141009150003", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-144", "nama": "ASYIFA NUR MAULIDA", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3155781229", "tempatLahir": "BEKASI", "tanggalLahir": "2015-08-11", "nik": "3216145108150004", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-145", "nama": "BELA SAFIRA", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3168440098", "tempatLahir": "BEKASI", "tanggalLahir": "2016-07-30", "nik": "3216147007160001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-146", "nama": "BUNGA CITRA LESTARI", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3153613566", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-06", "nik": "3216144609150002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-147", "nama": "CAHAYA PURNAMA", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3167284788", "tempatLahir": "BEKASI", "tanggalLahir": "2016-04-07", "nik": "3216144704160003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-148", "nama": "CAHYATI SEPTIANI", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3168313664", "tempatLahir": "BEKASI", "tanggalLahir": "2016-09-07", "nik": "3216164709160001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-149", "nama": "DELISA RAHMA", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3153514049", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-21", "nik": "3216146109150001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-150", "nama": "DESTI LAPAUZIA", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3156888271", "tempatLahir": "BEKASI", "tanggalLahir": "2015-01-28", "nik": "3216166801150002", "agama": "Islam", "alamat": "KP. PU;OTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-151", "nama": "DIKA ABDUL RAHMAN", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3166443316", "tempatLahir": "BEKASI", "tanggalLahir": "2016-01-16", "nik": "3216161601160001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-152", "nama": "FADIA INAYAH ISTIQOMAH", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3157173667", "tempatLahir": "BEKASI", "tanggalLahir": "2015-07-25", "nik": "3216166507150001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-153", "nama": "IRMA APRIYANI", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3169611320", "tempatLahir": "BEKASI", "tanggalLahir": "2016-04-14", "nik": "3216145404160001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-154", "nama": "M. RIZKY DWI SAPUTRA", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3150155973", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-10", "nik": "3216141009150005", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-155", "nama": "MUHAMAD ALMI", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3161843778", "tempatLahir": "BEKASI", "tanggalLahir": "2016-02-07", "nik": "3216140702160001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-156", "nama": "NADE SOKA", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3151270729", "tempatLahir": "BEKASI", "tanggalLahir": "2015-12-15", "nik": "3216161512150001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-157", "nama": "NAURA DWI CANTIKA", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3153823195", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-18", "nik": "3216165809150002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-158", "nama": "NAUVAL MUHAMMAD BASKARA", "rombel": "Kelas 5.A", "nipd": "", "jk": "L", "nisn": "3151165939", "tempatLahir": "BEKASI", "tanggalLahir": "2015-11-12", "nik": "3275041211150003", "agama": "Islam", "alamat": "JL. LETJEN SARBINI", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-159", "nama": "NOPIYAH KARTIKA", "rombel": "Kelas 5.A", "nipd": "212201017", "jk": "P", "nisn": "3143760110", "tempatLahir": "BEKASI", "tanggalLahir": "2014-11-02", "nik": "3216144211140002", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""},
+            {"id": "PD-160", "nama": "OCTAVIA SARI DEWI", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3159021853", "tempatLahir": "BEKASI", "tanggalLahir": "2015-10-27", "nik": "3216146710150001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-161", "nama": "RISMA", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3156584619", "tempatLahir": "BEKASI", "tanggalLahir": "2015-07-21", "nik": "3216146106150002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-162", "nama": "RORO BALQIS LATUCONSINA ARAPAH", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3168107531", "tempatLahir": "BEKASI", "tanggalLahir": "2016-05-08", "nik": "3216144805160002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-163", "nama": "SABILAH", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "", "tempatLahir": "BEKASI", "tanggalLahir": "2016-07-26", "nik": "3216166607160002", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-164", "nama": "SANIA", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3159766301", "tempatLahir": "BEKASI", "tanggalLahir": "2015-12-10", "nik": "3216145012150004", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-165", "nama": "TALITHA SONYAH", "rombel": "Kelas 5.A", "nipd": "", "jk": "P", "nisn": "3162017031", "tempatLahir": "BEKASI", "tanggalLahir": "2016-05-30", "nik": "3216157005160003", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-166", "nama": "AFIFAH", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "3166926663", "tempatLahir": "BEKASI", "tanggalLahir": "2016-01-06", "nik": "3216164601160001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-167", "nama": "AGNAN SUKMA RASA", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3159976064", "tempatLahir": "BEKASI", "tanggalLahir": "2015-11-23", "nik": "3216162311150002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-168", "nama": "AKMAL HABIBIE", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3159189631", "tempatLahir": "BEKASI", "tanggalLahir": "2015-07-24", "nik": "3216142407150003", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-169", "nama": "ALMAIRAH ZAHWA", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "3165210397", "tempatLahir": "BEKASI", "tanggalLahir": "2016-04-16", "nik": "3216165604160005", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-170", "nama": "ARUMI FATIN LABIKA", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "3167768777", "tempatLahir": "BEKASI", "tanggalLahir": "2015-05-08", "nik": "3216144805150002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-171", "nama": "AWALLUDIN", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3158372428", "tempatLahir": "BEKASI", "tanggalLahir": "2015-11-04", "nik": "3216160411150001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-172", "nama": "DANI", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "", "tempatLahir": "BEKASI", "tanggalLahir": "2016-06-05", "nik": "3216160508160001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-173", "nama": "DIKA HERMAWAN", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3152400947", "tempatLahir": "BEKASI", "tanggalLahir": "2015-05-08", "nik": "3216140805150001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-174", "nama": "FADLI", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "", "tempatLahir": "BEKASI", "tanggalLahir": "2015-08-14", "nik": "3216141408150002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-175", "nama": "FAUZAN FATUHRRAHMAN", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3168373597", "tempatLahir": "BEKASI", "tanggalLahir": "2016-01-06", "nik": "3216160601160002", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-176", "nama": "HAIKAL NUR AL-BUKORI", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3156513613", "tempatLahir": "BEKASI", "tanggalLahir": "2015-11-05", "nik": "3216160511150002", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-177", "nama": "KAHFI", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3151960239", "tempatLahir": "BEKASI", "tanggalLahir": "2015-10-22", "nik": "3216162210150001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-178", "nama": "KEIRA RAMADHANNISA", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "3165594913", "tempatLahir": "BEKASI", "tanggalLahir": "2016-06-06", "nik": "3216144606160001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-179", "nama": "M. RIFQI ADITYA", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3164519282", "tempatLahir": "BEKASI", "tanggalLahir": "2016-06-02", "nik": "3216140206160001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-180", "nama": "MARDIYANSYAH", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3152119182", "tempatLahir": "BEKASI", "tanggalLahir": "2015-12-18", "nik": "3216141812150001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-181", "nama": "MUHAMAD ISMAIL", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3152329397", "tempatLahir": "BEKASI", "tanggalLahir": "2015-12-14", "nik": "3216161412150001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-182", "nama": "MUHAMMAD ADITIYA", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3151693190", "tempatLahir": "BEKASI", "tanggalLahir": "2015-10-20", "nik": "3216162010150005", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-183", "nama": "MUHAMMAD RENDY KARFIANSYAH", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3150625423", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-07", "nik": "3216160709150001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-184", "nama": "MUHAMMAD RIFKY ADITYA", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3169702054", "tempatLahir": "BEKASI", "tanggalLahir": "2016-05-21", "nik": "3216142105160002", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-185", "nama": "NAZWA IFANI", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "", "tempatLahir": "BEKASI", "tanggalLahir": "2016-03-12", "nik": "3216145203160002", "agama": "Islam", "alamat": "KP. GALIAN KUMEJING", "sekolahAsal": ""},
+            {"id": "PD-186", "nama": "NIKO ERLANGGA SAPUTRA", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3162795934", "tempatLahir": "BEKASI", "tanggalLahir": "2016-03-27", "nik": "3216142703160002", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-187", "nama": "PIYONA", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "3152219249", "tempatLahir": "BEKASI", "tanggalLahir": "2015-04-22", "nik": "3216166204150003", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-188", "nama": "RADEN ERLAN SAPUTRA", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3151766266", "tempatLahir": "BEKASI", "tanggalLahir": "2015-12-01", "nik": "3216160112150001", "agama": "Islam", "alamat": "KP. CANGKRING", "sekolahAsal": ""},
+            {"id": "PD-189", "nama": "SAID MUBAROK", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "", "tempatLahir": "KARAWANG", "tanggalLahir": "2015-09-01", "nik": "3215180109150001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-190", "nama": "SAKA RIZKY RAJABI", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3152717696", "tempatLahir": "BEKASI", "tanggalLahir": "2015-04-25", "nik": "3216142504150001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-191", "nama": "SEPTI SRI ANGGRAENI", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "3157551874", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-15", "nik": "3216145509150001", "agama": "Islam", "alamat": "-", "sekolahAsal": ""},
+            {"id": "PD-192", "nama": "SHAKTI SYAHDAN", "rombel": "Kelas 5.B", "nipd": "", "jk": "L", "nisn": "3165659958", "tempatLahir": "BEKASI", "tanggalLahir": "2016-05-31", "nik": "3216163105160001", "agama": "Islam", "alamat": "KP. PULOTANJUNG", "sekolahAsal": ""},
+            {"id": "PD-193", "nama": "TIRZA VANESSA", "rombel": "Kelas 5.B", "nipd": "", "jk": "P", "nisn": "3169931768", "tempatLahir": "BEKASI", "tanggalLahir": "2016-05-10", "nik": "3216165005160001", "agama": "Islam", "alamat": "KP. PULO TANJUNG", "sekolahAsal": "KB TERBIT FAJAR"},
+            {"id": "PD-194", "nama": "ADNAN BAIHAQI", "rombel": "Kelas 6", "nipd": "212201001", "jk": "L", "nisn": "3156401693", "tempatLahir": "BEKASI", "tanggalLahir": "2015-02-05", "nik": "3216140502150001", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""},
+            {"id": "PD-195", "nama": "AIRA PUTRI", "rombel": "Kelas 6", "nipd": "232403049", "jk": "P", "nisn": "3158646722", "tempatLahir": "BEKASI", "tanggalLahir": "2015-09-06", "nik": "3216164609150001", "agama": "Islam", "alamat": "KP. PULO TAPIS", "sekolahAsal": ""},
+            {"id": "PD-196", "nama": "AMEL MEILA HIDAYAT", "rombel": "Kelas 6", "nipd": "212201002", "jk": "P", "nisn": "3142721066", "tempatLahir": "BEKASI", "tanggalLahir": "2014-05-03", "nik": "3216164305140005", "agama": "Islam", "alamat": "KP. PULOTAPIS", "sekolahAsal": ""},
+            {"id": "PD-197", "nama": "ANGELINE TALITA ANAYNI", "rombel": "Kelas 6", "nipd": "212201003", "jk": "P", "nisn": "3152611611", "tempatLahir": "BEKASI", "tanggalLahir": "2015-06-12", "nik": "3216095206150002", "agama": "Islam", "alamat": "Kp. Pulo Tanjung", "sekolahAsal": ""},
+            {"id": "PD-198", "nama": "AQILLA ASSYABIANA", "rombel": "Kelas 6", "nipd": "212201004", "jk": "P", "nisn": "3144510286", "tempatLahir": "BEKASI", "tanggalLahir": "2014-07-19", "nik": "3275045907140001", "agama": "Islam", "alamat": "Jl.LETJEN SARBINI", "sekolahAsal": ""},
+            {"id": "PD-199", "nama": "BRIYAN ERLANGGA", "rombel": "Kelas 6", "nipd": "212201005", "jk": "L", "nisn": "3143951147", "tempatLahir": "BEKASI", "tanggalLahir": "2014-12-04", "nik": "3216160412140002", "agama": "Islam", "alamat": "Kp. Pulo Tanjung", "sekolahAsal": ""},
+            {"id": "PD-200", "nama": "DEANDRA KIRA NIRMALA", "rombel": "Kelas 6", "nipd": "212201007", "jk": "P", "nisn": "3142141991", "tempatLahir": "BEKASI", "tanggalLahir": "2014-09-16", "nik": "", "agama": "Islam", "alamat": "Kp. Pulo Tanjung", "sekolahAsal": ""},
+            {"id": "PD-201", "nama": "DELISA ASYILLA", "rombel": "Kelas 6", "nipd": "212201008", "jk": "P", "nisn": "3153406150", "tempatLahir": "BEKASI", "tanggalLahir": "2015-03-04", "nik": "3216144403150001", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""},
+            {"id": "PD-202", "nama": "Hafizah", "rombel": "Kelas 6", "nipd": "212201040", "jk": "P", "nisn": "3143479967", "tempatLahir": "BEKASI", "tanggalLahir": "2014-04-05", "nik": "", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-203", "nama": "KHAFIDT SYAHPUTRA", "rombel": "Kelas 6", "nipd": "212201011", "jk": "L", "nisn": "3145081417", "tempatLahir": "BEKASI", "tanggalLahir": "2014-11-20", "nik": "3216142011140005", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""},
+            {"id": "PD-204", "nama": "M. GUNTUR", "rombel": "Kelas 6", "nipd": "212201012", "jk": "L", "nisn": "3158618027", "tempatLahir": "BEKASI", "tanggalLahir": "2015-01-06", "nik": "3216160601150001", "agama": "Islam", "alamat": "KP. PULOTAPIS", "sekolahAsal": ""},
+            {"id": "PD-205", "nama": "MUHAMAD ADLI FATHUR RAHMAN", "rombel": "Kelas 6", "nipd": "212201025", "jk": "L", "nisn": "3152320336", "tempatLahir": "BEKASI", "tanggalLahir": "2015-01-14", "nik": "3216141401150001", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-206", "nama": "MUHAMAD RAKA NADHIR AMRULLAH", "rombel": "Kelas 6", "nipd": "212201013", "jk": "L", "nisn": "3149406389", "tempatLahir": "BEKASI", "tanggalLahir": "2014-09-06", "nik": "", "agama": "Islam", "alamat": "Kp. Pulo Tanjung", "sekolahAsal": ""},
+            {"id": "PD-207", "nama": "MUHAMMAD FADLAN", "rombel": "Kelas 6", "nipd": "212201015", "jk": "L", "nisn": "3145199112", "tempatLahir": "BEKASI", "tanggalLahir": "2014-09-05", "nik": "3216160905140003", "agama": "Islam", "alamat": "Kp. Pulo Tapis", "sekolahAsal": ""},
+            {"id": "PD-208", "nama": "Mulya Gina", "rombel": "Kelas 6", "nipd": "212201016", "jk": "P", "nisn": "3157587481", "tempatLahir": "Bekasi", "tanggalLahir": "2015-02-08", "nik": "3216144802150001", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""},
+            {"id": "PD-209", "nama": "Naufal Afkar", "rombel": "Kelas 6", "nipd": "232003050", "jk": "L", "nisn": "3143921415", "tempatLahir": "Bekasi", "tanggalLahir": "2014-11-14", "nik": "3216141411140002", "agama": "Islam", "alamat": ".", "sekolahAsal": ""},
+            {"id": "PD-210", "nama": "RAISYA ZAHRANA", "rombel": "Kelas 6", "nipd": "212201018", "jk": "P", "nisn": "3159230815", "tempatLahir": "BOGOR", "tanggalLahir": "2015-02-14", "nik": "3271055402150006", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""},
+            {"id": "PD-211", "nama": "RATNA OKTAVIA", "rombel": "Kelas 6", "nipd": "21221090", "jk": "P", "nisn": "3152134987", "tempatLahir": "BEKASI", "tanggalLahir": "2015-10-18", "nik": "3216165810150001", "agama": "Islam", "alamat": "JL. OTISTA DEPAN RS SARI ASIH", "sekolahAsal": ""},
+            {"id": "PD-212", "nama": "RAYUDA", "rombel": "Kelas 6", "nipd": "212200141", "jk": "L", "nisn": "3133263235", "tempatLahir": "BEKASI", "tanggalLahir": "2013-09-04", "nik": "3216140409130001", "agama": "Islam", "alamat": "KP. PULO GELATIK", "sekolahAsal": ""},
+            {"id": "PD-213", "nama": "SALWA AMALIA PUTRI", "rombel": "Kelas 6", "nipd": "212201019", "jk": "P", "nisn": "3157199453", "tempatLahir": "BEKASI", "tanggalLahir": "2015-07-22", "nik": "3216146707150001", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""},
+            {"id": "PD-214", "nama": "SANTY", "rombel": "Kelas 6", "nipd": "212201020", "jk": "P", "nisn": "3158341044", "tempatLahir": "BEKASI", "tanggalLahir": "2015-02-13", "nik": "", "agama": "Islam", "alamat": "KP. PULOGELATIK", "sekolahAsal": ""},
+            {"id": "PD-215", "nama": "SOVIE SORAYA", "rombel": "Kelas 6", "nipd": "212201022", "jk": "P", "nisn": "3145439898", "tempatLahir": "BEKASI", "tanggalLahir": "2014-06-24", "nik": "3216166406140002", "agama": "Islam", "alamat": "Kp. Pulo Tanjung", "sekolahAsal": ""},
+            {"id": "PD-216", "nama": "SRI MUTIARA", "rombel": "Kelas 6", "nipd": "212201023", "jk": "P", "nisn": "3149207746", "tempatLahir": "BEKASI", "tanggalLahir": "2014-06-11", "nik": "3216165106140002", "agama": "Islam", "alamat": "Kp. Pulo Tapis", "sekolahAsal": ""},
+            {"id": "PD-217", "nama": "UKIH ANAN DAFA", "rombel": "Kelas 6", "nipd": "252606028", "jk": "L", "nisn": "3143909696", "tempatLahir": "BEKASI", "tanggalLahir": "2014-05-19", "nik": "3216141905140005", "agama": "Islam", "alamat": "-", "sekolahAsal": ""},
+            {"id": "PD-218", "nama": "WIZDAN PRAYOGA", "rombel": "Kelas 6", "nipd": "212201024", "jk": "L", "nisn": "3146148863", "tempatLahir": "BEKASI", "tanggalLahir": "2014-04-01", "nik": "3216140104140001", "agama": "Islam", "alamat": "Kp. Pulo Gelatik", "sekolahAsal": ""}
+        ];
+
+        // State Aplikasi
+        const STORAGE_KEY = 'sdn_sindangsari_04_mutasi_v1';
+        let appState = {
+            masterStudents: [],
+            mutasiMasuk: [],
+            mutasiKeluar: [],
+            lastSyncSource: 'Template Dapodik SDN Sindangsari 04 (24 Nov 2026)'
+        };
+        let rombelChartInstance = null;
+
+        // Inisialisasi Saat Halaman Dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            setDefaultDates();
+            setupDragAndDrop();
+            refreshAllUI();
+        });
+
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('masuk-tanggal').value = today;
+            document.getElementById('keluar-tanggal').value = today;
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.masterStudents) && parsed.masterStudents.length > 0) {
+                        appState = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat state dari localStorage:', e);
+            }
+            // Default ke 218 data siswa SD Negeri Sindangsari 04
+            appState = {
+                masterStudents: JSON.parse(JSON.stringify(INITIAL_STUDENTS)),
+                mutasiMasuk: [],
+                mutasiKeluar: [],
+                lastSyncSource: 'Template Dapodik SDN Sindangsari 04 (24 Nov 2026)'
+            };
+            saveState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        // Mendapatkan daftar rombel unik yang terurut rapi
+        function getUniqueRombels() {
+            const set = new Set(['Kelas 1', 'Kelas 2', 'Kelas 3', 'Kelas 4', 'Kelas 5.A', 'Kelas 5.B', 'Kelas 6']);
+            appState.masterStudents.forEach(s => { if (s.rombel) set.add(s.rombel.trim()); });
+            appState.mutasiMasuk.forEach(m => { if (m.rombel) set.add(m.rombel.trim()); });
+            return Array.from(set).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+        }
+
+        // Refresh seluruh komponen tampilan
+        function refreshAllUI() {
+            populateRombelDropdowns();
+            renderRekapRombel();
+            renderMutasiMasuk();
+            renderMutasiKeluar();
+            renderMasterTable();
+            updateBadges();
+            document.getElementById('rekap-subtitle').textContent = `Sumber Data: ${appState.lastSyncSource}`;
+        }
+
+        function updateBadges() {
+            const totalActive = (appState.masterStudents.length - appState.mutasiKeluar.length) + appState.mutasiMasuk.length;
+            document.getElementById('badge-count-masuk').textContent = appState.mutasiMasuk.length;
+            document.getElementById('badge-count-keluar').textContent = appState.mutasiKeluar.length;
+            document.getElementById('badge-count-master').textContent = totalActive;
+        }
+
+        function populateRombelDropdowns() {
+            const rombels = getUniqueRombels();
+            // Dropdown form mutasi masuk
+            const masukSelect = document.getElementById('masuk-rombel');
+            const currentMasukVal = masukSelect.value;
+            masukSelect.innerHTML = rombels.map(r => `<option value="${r}">${r}</option>`).join('');
+            if (currentMasukVal && rombels.includes(currentMasukVal)) masukSelect.value = currentMasukVal;
+
+            // Dropdown filter master siswa
+            const filterMaster = document.getElementById('filter-master-rombel');
+            const currentFilterVal = filterMaster.value;
+            filterMaster.innerHTML = `<option value="ALL">Semua Rombel</option>` + rombels.map(r => `<option value="${r}">${r}</option>`).join('');
+            if (currentFilterVal) filterMaster.value = currentFilterVal;
+        }
+
+        // Navigasi Tab
+        function switchTab(tabName) {
+            const tabs = ['rekap', 'masuk', 'keluar', 'master'];
+            tabs.forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const btnEl = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    viewEl.classList.remove('hidden');
+                    btnEl.classList.add('border-amber-400', 'bg-white/10', 'text-white', 'font-semibold');
+                    btnEl.classList.remove('border-transparent', 'text-blue-200', 'font-medium');
+                } else {
+                    viewEl.classList.add('hidden');
+                    btnEl.classList.remove('border-amber-400', 'bg-white/10', 'text-white', 'font-semibold');
+                    btnEl.classList.add('border-transparent', 'text-blue-200', 'font-medium');
+                }
+            });
+            if (tabName === 'rekap') renderRekapRombel();
+        }
+
+        // =========================================================
+        // KALKULASI & RENDER REKAPITULASI PER ROMBEL
+        // =========================================================
+        function calculateRombelStats() {
+            const rombels = getUniqueRombels();
+            const stats = rombels.map(rombel => {
+                const awalList = appState.masterStudents.filter(s => s.rombel === rombel);
+                const masukList = appState.mutasiMasuk.filter(m => m.rombel === rombel);
+                const keluarList = appState.mutasiKeluar.filter(k => k.rombel === rombel);
+
+                const awalL = awalList.filter(s => s.jk === 'L').length;
+                const awalP = awalList.filter(s => s.jk === 'P').length;
+                const masukL = masukList.filter(m => m.jk === 'L').length;
+                const masukP = masukList.filter(m => m.jk === 'P').length;
+                const keluarL = keluarList.filter(k => k.jk === 'L').length;
+                const keluarP = keluarList.filter(k => k.jk === 'P').length;
+
+                const akhirL = awalL + masukL - keluarL;
+                const akhirP = awalP + masukP - keluarP;
+
+                return {
+                    rombel,
+                    awalL, awalP, awalTotal: awalL + awalP,
+                    masukL, masukP, masukTotal: masukL + masukP,
+                    keluarL, keluarP, keluarTotal: keluarL + keluarP,
+                    akhirL, akhirP, akhirTotal: akhirL + akhirP
+                };
+            });
+            return stats;
+        }
+
+        function renderRekapRombel() {
+            const stats = calculateRombelStats();
+            const tbody = document.getElementById('tbody-rekap');
+            const tfoot = document.getElementById('tfoot-rekap');
+
+            let sum = { awalL: 0, awalP: 0, masukL: 0, masukP: 0, keluarL: 0, keluarP: 0, akhirL: 0, akhirP: 0 };
+
+            tbody.innerHTML = stats.map((row, idx) => {
+                sum.awalL += row.awalL; sum.awalP += row.awalP;
+                sum.masukL += row.masukL; sum.masukP += row.masukP;
+                sum.keluarL += row.keluarL; sum.keluarP += row.keluarP;
+                sum.akhirL += row.akhirL; sum.akhirP += row.akhirP;
+
+                const isOverCapacity = row.akhirTotal > 32;
+                const badgeKapasitas = isOverCapacity
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300" title="Melebihi standar maksimal 32 siswa/rombel"><i class="fa-solid fa-circle-exclamation text-[10px]"></i> Padat (${row.akhirTotal}/32)</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check text-[10px]"></i> Ideal</span>`;
+
+                return `
+                    <tr class="hover:bg-blue-50/40 transition-colors text-center">
+                        <td class="py-3 px-3 border-r border-slate-200 text-slate-500 font-medium">${idx + 1}</td>
+                        <td class="py-3 px-4 border-r border-slate-200 text-left font-bold text-slate-900">${row.rombel}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 text-slate-600">${row.awalL}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 text-slate-600">${row.awalP}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 font-semibold bg-blue-50/60 text-blue-900">${row.awalTotal}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 text-emerald-700">${row.masukL > 0 ? '+' + row.masukL : '0'}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 text-emerald-700">${row.masukP > 0 ? '+' + row.masukP : '0'}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 font-semibold bg-emerald-50/60 text-emerald-800">${row.masukTotal > 0 ? '+' + row.masukTotal : '0'}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 text-rose-700">${row.keluarL > 0 ? '-' + row.keluarL : '0'}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 text-rose-700">${row.keluarP > 0 ? '-' + row.keluarP : '0'}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 font-semibold bg-rose-50/60 text-rose-800">${row.keluarTotal > 0 ? '-' + row.keluarTotal : '0'}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 font-semibold text-slate-800">${row.akhirL}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 font-semibold text-slate-800">${row.akhirP}</td>
+                        <td class="py-3 px-2 border-r border-slate-200 font-extrabold bg-indigo-50 text-indigo-950">${row.akhirTotal}</td>
+                        <td class="py-3 px-3">${badgeKapasitas}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const totalAwal = sum.awalL + sum.awalP;
+            const totalMasuk = sum.masukL + sum.masukP;
+            const totalKeluar = sum.keluarL + sum.keluarP;
+            const totalAkhir = sum.akhirL + sum.akhirP;
+
+            tfoot.innerHTML = `
+                <tr class="text-center">
+                    <td colspan="2" class="py-3.5 px-4 border-r border-slate-300 text-left uppercase tracking-wide text-xs">Total Keseluruhan</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300">${sum.awalL}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300">${sum.awalP}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 bg-blue-100 text-blue-950">${totalAwal}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 text-emerald-700">${sum.masukL}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 text-emerald-700">${sum.masukP}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 bg-emerald-100 text-emerald-950">${totalMasuk}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 text-rose-700">${sum.keluarL}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 text-rose-700">${sum.keluarP}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 bg-rose-100 text-rose-950">${totalKeluar}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300">${sum.akhirL}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300">${sum.akhirP}</td>
+                    <td class="py-3.5 px-2 border-r border-slate-300 bg-indigo-200 text-indigo-950 text-sm">${totalAkhir}</td>
+                    <td class="py-3.5 px-3 text-xs text-slate-600">${stats.length} Rombel</td>
+                </tr>
+            `;
+
+            // Update Summary Cards
+            document.getElementById('stat-awal-total').textContent = totalAwal;
+            document.getElementById('stat-awal-l').textContent = sum.awalL;
+            document.getElementById('stat-awal-p').textContent = sum.awalP;
+
+            document.getElementById('stat-masuk-total').textContent = totalMasuk;
+            document.getElementById('stat-masuk-l').textContent = sum.masukL;
+            document.getElementById('stat-masuk-p').textContent = sum.masukP;
+
+            document.getElementById('stat-keluar-total').textContent = totalKeluar;
+            document.getElementById('stat-keluar-l').textContent = sum.keluarL;
+            document.getElementById('stat-keluar-p').textContent = sum.keluarP;
+
+            document.getElementById('stat-akhir-total').textContent = totalAkhir;
+            document.getElementById('stat-akhir-l').textContent = sum.akhirL;
+            document.getElementById('stat-akhir-p').textContent = sum.akhirP;
+
+            renderChart(stats);
+        }
+
+        function renderChart(stats) {
+            const ctx = document.getElementById('rombelChart');
+            if (!ctx) return;
+            if (rombelChartInstance) {
+                rombelChartInstance.destroy();
+            }
+            rombelChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: stats.map(s => s.rombel),
+                    datasets: [
+                        {
+                            label: 'Laki-laki (L)',
+                            data: stats.map(s => s.akhirL),
+                            backgroundColor: '#1d4ed8',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Perempuan (P)',
+                            data: stats.map(s => s.akhirP),
+                            backgroundColor: '#ec4899',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 5, font: { family: 'Inter', size: 11 } },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Inter', weight: '600', size: 12 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =========================================================
+        // MODUL MUTASI MASUK
+        // =========================================================
+        function handleAddMutasiMasuk(e) {
+            e.preventDefault();
+            const entry = {
+                id: 'MM-' + Date.now(),
+                tanggal: document.getElementById('masuk-tanggal').value,
+                noSurat: document.getElementById('masuk-surat').value.trim() || '-',
+                nama: document.getElementById('masuk-nama').value.trim().toUpperCase(),
+                nisn: document.getElementById('masuk-nisn').value.trim(),
+                nik: document.getElementById('masuk-nik').value.trim(),
+                jk: document.getElementById('masuk-jk').value,
+                rombel: document.getElementById('masuk-rombel').value,
+                tempatLahir: document.getElementById('masuk-tempat-lahir').value.trim().toUpperCase(),
+                tanggalLahir: document.getElementById('masuk-tgl-lahir').value,
+                sekolahAsal: document.getElementById('masuk-sekolah-asal').value.trim().toUpperCase(),
+                alasan: document.getElementById('masuk-alasan').value.trim() || 'Pindah Sekolah'
+            };
+
+            appState.mutasiMasuk.unshift(entry);
+            saveState();
+            e.target.reset();
+            setDefaultDates();
+            refreshAllUI();
+            showToast(`Siswa <strong>${entry.nama}</strong> berhasil ditambahkan ke ${entry.rombel}!`, 'success');
+        }
+
+        function deleteMutasiMasuk(id) {
+            const idx = appState.mutasiMasuk.findIndex(m => m.id === id);
+            if (idx !== -1) {
+                const removed = appState.mutasiMasuk.splice(idx, 1)[0];
+                saveState();
+                refreshAllUI();
+                showToast(`Data mutasi masuk <strong>${removed.nama}</strong> dihapus.`, 'info');
+            }
+        }
+
+        function renderMutasiMasuk() {
+            const keyword = document.getElementById('search-masuk').value.toLowerCase();
+            const tbody = document.getElementById('tbody-masuk');
+            const filtered = appState.mutasiMasuk.filter(m =>
+                m.nama.toLowerCase().includes(keyword) ||
+                m.sekolahAsal.toLowerCase().includes(keyword) ||
+                m.rombel.toLowerCase().includes(keyword)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-10 text-center text-slate-400">
+                            <i class="fa-solid fa-folder-open text-2xl mb-2 block text-slate-300"></i>
+                            Belum ada data mutasi siswa masuk yang dicatat.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(m => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4">
+                        <div class="font-semibold text-slate-800">${formatDateIndo(m.tanggal)}</div>
+                        <div class="text-[11px] text-slate-500">No: ${m.noSurat}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="font-bold text-slate-900">${m.nama}</div>
+                        <div class="text-[11px] text-slate-500">NISN: ${m.nisn || '-'} • NIK: ${m.nik || '-'}</div>
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <span class="px-2 py-0.5 rounded-md font-bold ${m.jk === 'L' ? 'bg-blue-100 text-blue-800' : 'bg-pink-100 text-pink-800'}">${m.jk}</span>
+                    </td>
+                    <td class="py-3 px-3 font-semibold text-emerald-700">${m.rombel}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-medium text-slate-800">${m.sekolahAsal}</div>
+                        <div class="text-[11px] text-slate-500">${m.alasan}</div>
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <button onclick="deleteMutasiMasuk('${m.id}')" title="Hapus Data" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================
+        // MODUL MUTASI KELUAR (DENGAN AUTOCOMPLETE SISWA AKTIF)
+        // =========================================================
+        function getAllActiveStudents() {
+            const keluarIds = new Set(appState.mutasiKeluar.map(k => k.studentId));
+            const activeDapodik = appState.masterStudents
+                .filter(s => !keluarIds.has(s.id))
+                .map(s => ({ ...s, source: 'Dapodik' }));
+            const activeMasuk = appState.mutasiMasuk
+                .filter(m => !keluarIds.has(m.id))
+                .map(m => ({
+                    id: m.id,
+                    nama: m.nama,
+                    rombel: m.rombel,
+                    jk: m.jk,
+                    nisn: m.nisn,
+                    nik: m.nik,
+                    source: 'Mutasi Masuk'
+                }));
+            return [...activeDapodik, ...activeMasuk];
+        }
+
+        function filterSiswaAutocomplete() {
+            const query = document.getElementById('keluar-search-siswa').value.trim().toLowerCase();
+            const resultsBox = document.getElementById('autocomplete-results');
+            const activeStudents = getAllActiveStudents();
+
+            const matches = query === ''
+                ? activeStudents.slice(0, 25)
+                : activeStudents.filter(s =>
+                    s.nama.toLowerCase().includes(query) ||
+                    (s.nisn && s.nisn.includes(query)) ||
+                    s.rombel.toLowerCase().includes(query)
+                ).slice(0, 30);
+
+            if (matches.length === 0) {
+                resultsBox.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">Siswa aktif tidak ditemukan</div>`;
+            } else {
+                resultsBox.innerHTML = matches.map(s => `
+                    <button type="button" onclick="selectSiswaForKeluar('${s.id}')" class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 transition-colors flex items-center justify-between gap-2 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-bold text-slate-900">${s.nama}</div>
+                            <div class="text-[11px] text-slate-500">NISN: ${s.nisn || '-'} • JK: ${s.jk}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 shrink-0">${s.rombel}</span>
+                    </button>
+                `).join('');
+            }
+            resultsBox.classList.remove('hidden');
+        }
+
+        function selectSiswaForKeluar(studentId) {
+            const student = getAllActiveStudents().find(s => s.id === studentId);
+            if (!student) return;
+
+            document.getElementById('keluar-selected-id').value = student.id;
+            document.getElementById('keluar-search-siswa').value = student.nama;
+            document.getElementById('autocomplete-results').classList.add('hidden');
+            document.getElementById('btn-clear-siswa').classList.remove('hidden');
+
+            document.getElementById('prev-nama').textContent = student.nama;
+            document.getElementById('prev-rombel').textContent = student.rombel;
+            document.getElementById('prev-nisn').textContent = student.nisn || '-';
+            document.getElementById('prev-jk').textContent = student.jk === 'L' ? 'Laki-laki (L)' : 'Perempuan (P)';
+            document.getElementById('prev-nik').textContent = student.nik || '-';
+            document.getElementById('selected-siswa-card').classList.remove('hidden');
+        }
+
+        function clearSelectedSiswaKeluar() {
+            document.getElementById('keluar-selected-id').value = '';
+            document.getElementById('keluar-search-siswa').value = '';
+            document.getElementById('btn-clear-siswa').classList.add('hidden');
+            document.getElementById('selected-siswa-card').classList.add('hidden');
+        }
+
+        // Tutup dropdown autocomplete saat klik di luar
+        document.addEventListener('click', (e) => {
+            const box = document.getElementById('autocomplete-results');
+            const input = document.getElementById('keluar-search-siswa');
+            if (box && !box.contains(e.target) && e.target !== input) {
+                box.classList.add('hidden');
+            }
+        });
+
+        function handleAddMutasiKeluar(e) {
+            e.preventDefault();
+            const studentId = document.getElementById('keluar-selected-id').value;
+            const student = getAllActiveStudents().find(s => s.id === studentId);
+
+            if (!student) {
+                showToast('Silakan pilih siswa aktif dari daftar pencarian terlebih dahulu!', 'error');
+                return;
+            }
+
+            const entry = {
+                id: 'MK-' + Date.now(),
+                studentId: student.id,
+                nama: student.nama,
+                nisn: student.nisn || '-',
+                nik: student.nik || '-',
+                jk: student.jk,
+                rombel: student.rombel,
+                tanggal: document.getElementById('keluar-tanggal').value,
+                noSurat: document.getElementById('keluar-surat').value.trim() || '-',
+                jenis: document.getElementById('keluar-jenis').value,
+                sekolahTujuan: document.getElementById('keluar-sekolah-tujuan').value.trim().toUpperCase(),
+                alasan: document.getElementById('keluar-alasan').value.trim() || '-'
+            };
+
+            appState.mutasiKeluar.unshift(entry);
+            saveState();
+            e.target.reset();
+            clearSelectedSiswaKeluar();
+            setDefaultDates();
+            refreshAllUI();
+            showToast(`Mutasi keluar <strong>${entry.nama}</strong> (${entry.rombel}) berhasil diproses.`, 'success');
+        }
+
+        function cancelMutasiKeluar(id) {
+            const idx = appState.mutasiKeluar.findIndex(k => k.id === id);
+            if (idx !== -1) {
+                const canceled = appState.mutasiKeluar.splice(idx, 1)[0];
+                saveState();
+                refreshAllUI();
+                showToast(`Mutasi keluar <strong>${canceled.nama}</strong> dibatalkan. Status kembali Aktif.`, 'info');
+            }
+        }
+
+        function renderMutasiKeluar() {
+            const keyword = document.getElementById('search-keluar').value.toLowerCase();
+            const tbody = document.getElementById('tbody-keluar');
+            const filtered = appState.mutasiKeluar.filter(k =>
+                k.nama.toLowerCase().includes(keyword) ||
+                k.sekolahTujuan.toLowerCase().includes(keyword) ||
+                k.rombel.toLowerCase().includes(keyword)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-slate-400">
+                            <i class="fa-solid fa-user-check text-2xl mb-2 block text-slate-300"></i>
+                            Belum ada data siswa yang dimutasikan keluar.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(k => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4">
+                        <div class="font-semibold text-slate-800">${formatDateIndo(k.tanggal)}</div>
+                        <div class="text-[11px] text-slate-500">No: ${k.noSurat}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="font-bold text-slate-900">${k.nama} <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 text-slate-700">${k.jk}</span></div>
+                        <div class="text-[11px] text-slate-500">NISN: ${k.nisn}</div>
+                    </td>
+                    <td class="py-3 px-3 font-semibold text-rose-700">${k.rombel}</td>
+                    <td class="py-3 px-4">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 mb-0.5">${k.jenis}</span>
+                        <div class="font-medium text-slate-800">${k.sekolahTujuan}</div>
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <button onclick="cancelMutasiKeluar('${k.id}')" title="Batalkan Mutasi & Kembalikan Siswa" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer">
+                            <i class="fa-solid fa-rotate-left"></i> Batal
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================
+        // MODUL DATA MASTER PESERTA DIDIK
+        // =========================================================
+        function renderMasterTable() {
+            const rombelFilter = document.getElementById('filter-master-rombel').value;
+            const statusFilter = document.getElementById('filter-master-status').value;
+            const keyword = document.getElementById('search-master').value.trim().toLowerCase();
+
+            const keluarMap = new Map(appState.mutasiKeluar.map(k => [k.studentId, k]));
+
+            // Gabungkan Master Dapodik + Mutasi Masuk
+            const combined = [
+                ...appState.masterStudents.map(s => ({
+                    ...s,
+                    sumber: 'Dapodik',
+                    status: keluarMap.has(s.id) ? 'Keluar' : 'Aktif'
+                })),
+                ...appState.mutasiMasuk.map(m => ({
+                    ...m,
+                    sumber: 'Mutasi Masuk',
+                    status: keluarMap.has(m.id) ? 'Keluar' : 'Aktif'
+                }))
+            ];
+
+            const filtered = combined.filter(s => {
+                if (rombelFilter !== 'ALL' && s.rombel !== rombelFilter) return false;
+                if (statusFilter !== 'ALL' && s.status !== statusFilter) return false;
+                if (keyword) {
+                    const matchNama = s.nama.toLowerCase().includes(keyword);
+                    const matchNisn = (s.nisn || '').toLowerCase().includes(keyword);
+                    const matchNik = (s.nik || '').toLowerCase().includes(keyword);
+                    if (!matchNama && !matchNisn && !matchNik) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById('tbody-master');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Tidak ada data siswa yang sesuai dengan filter.</td></tr>`;
+            } else {
+                tbody.innerHTML = filtered.map((s, idx) => {
+                    const ttl = [s.tempatLahir, formatDateIndo(s.tanggalLahir)].filter(Boolean).join(', ') || '-';
+                    const statusBadge = s.status === 'Aktif'
+                        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Aktif</span>`
+                        : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span> Mutasi Keluar</span>`;
+
+                    const sumberBadge = s.sumber === 'Dapodik'
+                        ? `<span class="text-[11px] font-medium text-slate-500">Dapodik</span>`
+                        : `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-800">Mutasi Masuk</span>`;
+
+                    return `
+                        <tr class="hover:bg-slate-50 ${s.status === 'Keluar' ? 'bg-rose-50/30 opacity-75' : ''}">
+                            <td class="py-2.5 px-4 text-slate-500">${idx + 1}</td>
+                            <td class="py-2.5 px-4 font-bold text-slate-900">${s.nama}</td>
+                            <td class="py-2.5 px-3 font-semibold text-blue-900">${s.rombel}</td>
+                            <td class="py-2.5 px-3 text-center">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.jk === 'L' ? 'bg-blue-100 text-blue-800' : 'bg-pink-100 text-pink-800'}">${s.jk}</span>
+                            </td>
+                            <td class="py-2.5 px-3 font-mono text-slate-700">${s.nisn || '-'}</td>
+                            <td class="py-2.5 px-3 font-mono text-slate-600">${s.nik || '-'}</td>
+                            <td class="py-2.5 px-4 text-slate-600">${ttl}</td>
+                            <td class="py-2.5 px-3 text-center">${sumberBadge}</td>
+                            <td class="py-2.5 px-4 text-center">${statusBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('master-showing-info').textContent = `Menampilkan ${filtered.length} dari ${combined.length} total catatan peserta didik`;
+        }
+
+        // =========================================================
+        // FITUR UPLOAD & PARSING TEMPLATE DAPODIK (.XLSX / .XLS)
+        // =========================================================
+        function openUploadModal() {
+            document.getElementById('modal-upload').classList.remove('hidden');
+        }
+        function closeUploadModal() {
+            document.getElementById('modal-upload').classList.add('hidden');
+            document.getElementById('input-excel-dapodik').value = '';
+        }
+
+        function setupDragAndDrop() {
+            const dropzone = document.getElementById('dropzone');
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropzone.addEventListener(eventName, () => dropzone.classList.add('border-blue-600', 'bg-blue-50'));
+            });
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, () => dropzone.classList.remove('border-blue-600', 'bg-blue-50'));
+            });
+            dropzone.addEventListener('drop', (e) => {
+                const files = e.dataTransfer.files;
+                if (files && files.length > 0) {
+                    processDapodikWorkbook(files[0]);
+                }
+            });
+        }
+
+        function handleDapodikFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processDapodikWorkbook(file);
+            }
+        }
+
+        function processDapodikWorkbook(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+
+                    // Ubah sheet ke array of arrays (baris 0-indexed)
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+                    // Deteksi baris header utama Dapodik (biasanya baris ke-5 / index 4)
+                    let headerRowIdx = -1;
+                    for (let i = 0; i < Math.min(rows.length, 15); i++) {
+                        const rowStr = rows[i].map(c => String(c).trim().toLowerCase());
+                        if (rowStr.includes('nama') && (rowStr.includes('rombel saat ini') || rowStr.includes('jk'))) {
+                            headerRowIdx = i;
+                            break;
+                        }
+                    }
+
+                    if (headerRowIdx === -1) {
+                        showToast('Format file tidak dikenali sebagai Template Daftar PD Dapodik!', 'error');
+                        return;
+                    }
+
+                    const headers = rows[headerRowIdx].map(h => String(h).trim().toLowerCase());
+                    const colIdx = {
+                        nama: headers.indexOf('nama'),
+                        rombel: headers.indexOf('rombel saat ini'),
+                        nipd: headers.indexOf('nipd'),
+                        jk: headers.indexOf('jk'),
+                        nisn: headers.indexOf('nisn'),
+                        tempatLahir: headers.indexOf('tempat lahir'),
+                        tanggalLahir: headers.indexOf('tanggal lahir'),
+                        nik: headers.indexOf('nik'),
+                        agama: headers.indexOf('agama'),
+                        alamat: headers.indexOf('alamat'),
+                        sekolahAsal: headers.indexOf('sekolah asal')
+                    };
+
+                    // Data siswa Dapodik dimulai 2 baris setelah header utama (melewati baris sub-header Data Ayah/Ibu/Wali)
+                    const startDataIdx = headerRowIdx + 2;
+                    const parsedStudents = [];
+
+                    for (let r = startDataIdx; r < rows.length; r++) {
+                        const row = rows[r];
+                        const namaVal = String(row[colIdx.nama] || '').trim();
+                        const jkVal = String(row[colIdx.jk] || '').trim().toUpperCase();
+
+                        if (!namaVal || (jkVal !== 'L' && jkVal !== 'P')) continue;
+
+                        parsedStudents.push({
+                            id: 'PD-' + String(parsedStudents.length + 1).padStart(3, '0'),
+                            nama: namaVal,
+                            rombel: String(row[colIdx.rombel] || 'Tanpa Rombel').trim(),
+                            nipd: String(row[colIdx.nipd] || '').trim(),
+                            jk: jkVal,
+                            nisn: String(row[colIdx.nisn] || '').trim(),
+                            tempatLahir: String(row[colIdx.tempatLahir] || '').trim(),
+                            tanggalLahir: String(row[colIdx.tanggalLahir] || '').trim(),
+                            nik: String(row[colIdx.nik] || '').trim(),
+                            agama: String(row[colIdx.agama] || '').trim(),
+                            alamat: String(row[colIdx.alamat] || '').trim(),
+                            sekolahAsal: String(row[colIdx.sekolahAsal] || '').trim()
+                        });
+                    }
+
+                    if (parsedStudents.length === 0) {
+                        showToast('Tidak ditemukan baris data peserta didik yang valid di dalam file.', 'error');
+                        return;
+                    }
+
+                    const keepMutasi = document.getElementById('chk-keep-mutasi').checked;
+                    appState.masterStudents = parsedStudents;
+                    if (!keepMutasi) {
+                        appState.mutasiMasuk = [];
+                        appState.mutasiKeluar = [];
+                    }
+                    appState.lastSyncSource = `${file.name} (${new Date().toLocaleDateString('id-ID')})`;
+
+                    saveState();
+                    refreshAllUI();
+                    closeUploadModal();
+                    showToast(`Berhasil mengimpor <strong>${parsedStudents.length} peserta didik</strong> dari template Dapodik!`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Terjadi kesalahan saat membaca file Excel. Pastikan file tidak rusak.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // =========================================================
+        // FITUR EXPORT KE EXCEL (.XLSX) 4 SHEET LENGKAP
+        // =========================================================
+        function exportToExcel() {
+            try {
+                const wb = XLSX.utils.book_new();
+                const stats = calculateRombelStats();
+
+                // 1. Sheet REKAP_ROMBEL
+                const rekapAoA = [
+                    ['REKAPITULASI PESERTA DIDIK & MUTASI PER ROMBEL'],
+                    ['SD NEGERI SINDANGSARI 04 - KEC. CABANGBUNGIN, KAB. BEKASI'],
+                    ['Tanggal Cetak: ' + new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })],
+                    [],
+                    ['No', 'Rombel', 'Awal (L)', 'Awal (P)', 'Awal (Jml)', 'Masuk (L)', 'Masuk (P)', 'Masuk (Jml)', 'Keluar (L)', 'Keluar (P)', 'Keluar (Jml)', 'Akhir (L)', 'Akhir (P)', 'Akhir (Jml)', 'Status Kapasitas']
+                ];
+
+                let tot = { aL:0, aP:0, mL:0, mP:0, kL:0, kP:0, akL:0, akP:0 };
+                stats.forEach((s, i) => {
+                    tot.aL += s.awalL; tot.aP += s.awalP;
+                    tot.mL += s.masukL; tot.mP += s.masukP;
+                    tot.kL += s.keluarL; tot.kP += s.keluarP;
+                    tot.akL += s.akhirL; tot.akP += s.akhirP;
+                    rekapAoA.push([
+                        i + 1, s.rombel,
+                        s.awalL, s.awalP, s.awalTotal,
+                        s.masukL, s.masukP, s.masukTotal,
+                        s.keluarL, s.keluarP, s.keluarTotal,
+                        s.akhirL, s.akhirP, s.akhirTotal,
+                        s.akhirTotal > 32 ? 'Padat (>32)' : 'Ideal'
+                    ]);
+                });
+                rekapAoA.push([
+                    '', 'TOTAL KESELURUHAN',
+                    tot.aL, tot.aP, tot.aL + tot.aP,
+                    tot.mL, tot.mP, tot.mL + tot.mP,
+                    tot.kL, tot.kP, tot.kL + tot.kP,
+                    tot.akL, tot.akP, tot.akL + tot.akP,
+                    ''
+                ]);
+                const wsRekap = XLSX.utils.aoa_to_sheet(rekapAoA);
+                XLSX.utils.book_append_sheet(wb, wsRekap, 'REKAP_ROMBEL');
+
+                // 2. Sheet MUTASI_MASUK
+                const masukAoA = [
+                    ['No', 'Tanggal Masuk', 'No. Surat Pindah', 'Nama Siswa', 'NISN', 'NIK', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Rombel Tujuan', 'Sekolah Asal', 'Alasan Pindah']
+                ];
+                appState.mutasiMasuk.forEach((m, i) => {
+                    masukAoA.push([i + 1, m.tanggal, m.noSurat, m.nama, m.nisn, m.nik, m.jk, m.tempatLahir, m.tanggalLahir, m.rombel, m.sekolahAsal, m.alasan]);
+                });
+                const wsMasuk = XLSX.utils.aoa_to_sheet(masukAoA);
+                XLSX.utils.book_append_sheet(wb, wsMasuk, 'MUTASI_MASUK');
+
+                // 3. Sheet MUTASI_KELUAR
+                const keluarAoA = [
+                    ['No', 'Tanggal Keluar', 'No. Surat Pindah', 'Nama Siswa', 'NISN', 'NIK', 'JK', 'Rombel Asal', 'Jenis Mutasi', 'Sekolah Tujuan', 'Alasan Keluar']
+                ];
+                appState.mutasiKeluar.forEach((k, i) => {
+                    keluarAoA.push([i + 1, k.tanggal, k.noSurat, k.nama, k.nisn, k.nik, k.jk, k.rombel, k.jenis, k.sekolahTujuan, k.alasan]);
+                });
+                const wsKeluar = XLSX.utils.aoa_to_sheet(keluarAoA);
+                XLSX.utils.book_append_sheet(wb, wsKeluar, 'MUTASI_KELUAR');
+
+                // 4. Sheet MASTER_PD
+                const keluarIds = new Set(appState.mutasiKeluar.map(k => k.studentId));
+                const masterAoA = [
+                    ['No', 'Nama Peserta Didik', 'Rombel Saat Ini', 'NIPD', 'JK', 'NISN', 'Tempat Lahir', 'Tanggal Lahir', 'NIK', 'Alamat', 'Sekolah Asal', 'Status Keaktifan']
+                ];
+                appState.masterStudents.forEach((s, i) => {
+                    masterAoA.push([
+                        i + 1, s.nama, s.rombel, s.nipd, s.jk, s.nisn, s.tempatLahir, s.tanggalLahir, s.nik, s.alamat, s.sekolahAsal,
+                        keluarIds.has(s.id) ? 'Mutasi Keluar' : 'Aktif'
+                    ]);
+                });
+                const wsMaster = XLSX.utils.aoa_to_sheet(masterAoA);
+                XLSX.utils.book_append_sheet(wb, wsMaster, 'MASTER_PD');
+
+                const fileName = `Mutasi_dan_Rekap_Rombel_SDN_Sindangsari_04_${new Date().toISOString().slice(0,10)}.xlsx`;
+                XLSX.writeFile(wb, fileName);
+                showToast('File Excel <strong>(.xlsx)</strong> dengan 4 sheet berhasil diunduh!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mengekspor data ke Excel.', 'error');
+            }
+        }
+
+        // =========================================================
+        // MODAL RESET & HELPER UTILITIES
+        // =========================================================
+        function openResetModal() {
+            document.getElementById('modal-reset').classList.remove('hidden');
+        }
+        function closeResetModal() {
+            document.getElementById('modal-reset').classList.add('hidden');
+        }
+        function confirmResetData() {
+            localStorage.removeItem(STORAGE_KEY);
+            loadState();
+            refreshAllUI();
+            closeResetModal();
+            showToast('Data berhasil dikembalikan ke 218 siswa awal SDN Sindangsari 04.', 'info');
+        }
+
+        function formatDateIndo(dateStr) {
+            if (!dateStr) return '-';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const mIdx = parseInt(parts[1], 10) - 1;
+            return `${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-900 border-emerald-700 text-white',
+                error: 'bg-rose-900 border-rose-700 text-white',
+                info: 'bg-slate-900 border-slate-700 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-rose-400',
+                info: 'fa-circle-info text-sky-400'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs leading-relaxed transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+                <div class="flex-1">${message}</div>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+    </script>
+</body>
+</html>

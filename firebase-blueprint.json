@@ -1,0 +1,368 @@
+{
+  "entities": {
+    "WorkspaceConfig": {
+      "title": "WorkspaceConfig",
+      "description": "Metadata and school configuration for an authenticated user's student management workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this workspace.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Official school name.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "district": {
+          "type": "string",
+          "description": "School district or location description.",
+          "maxLength": 150
+        },
+        "lastSyncSource": {
+          "type": "string",
+          "description": "Description or filename of the last imported Dapodik/Excel dataset.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "rombelCapacityLimit": {
+          "type": "integer",
+          "description": "Maximum recommended students per rombel (default 32)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "schoolName",
+        "district",
+        "lastSyncSource",
+        "rombelCapacityLimit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Master student record imported from Dapodik template or uploaded Excel file.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this record.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nama": {
+          "type": "string",
+          "description": "Full name of the student.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "rombel": {
+          "type": "string",
+          "description": "Current class/rombel name (e.g. Kelas 1, Kelas 5.A).",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "nipd": {
+          "type": "string",
+          "description": "School student registration number.",
+          "maxLength": 30
+        },
+        "jk": {
+          "type": "string",
+          "enum": ["L", "P"],
+          "description": "Gender: L (Laki-laki) or P (Perempuan).",
+          "maxLength": 1
+        },
+        "nisn": {
+          "type": "string",
+          "description": "National student identification number.",
+          "maxLength": 20
+        },
+        "tempatLahir": {
+          "type": "string",
+          "description": "Birthplace.",
+          "maxLength": 80
+        },
+        "tanggalLahir": {
+          "type": "string",
+          "description": "Birthdate in YYYY-MM-DD or source format.",
+          "maxLength": 20
+        },
+        "nik": {
+          "type": "string",
+          "description": "National identity number.",
+          "maxLength": 25
+        },
+        "agama": {
+          "type": "string",
+          "description": "Religion.",
+          "maxLength": 30
+        },
+        "alamat": {
+          "type": "string",
+          "description": "Residential address.",
+          "maxLength": 250
+        },
+        "sekolahAsal": {
+          "type": "string",
+          "description": "Previous school name.",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "nama",
+        "rombel",
+        "nipd",
+        "jk",
+        "nisn",
+        "tempatLahir",
+        "tanggalLahir",
+        "nik",
+        "agama",
+        "alamat",
+        "sekolahAsal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MutasiMasukRecord": {
+      "title": "MutasiMasukRecord",
+      "description": "Incoming transfer student mutation record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this record.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tanggal": {
+          "type": "string",
+          "description": "Transfer entry date (YYYY-MM-DD).",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "noSurat": {
+          "type": "string",
+          "description": "Transfer letter number.",
+          "maxLength": 80
+        },
+        "nama": {
+          "type": "string",
+          "description": "Full name of the incoming student.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "nisn": {
+          "type": "string",
+          "description": "National student identification number.",
+          "maxLength": 20
+        },
+        "nik": {
+          "type": "string",
+          "description": "National identity number.",
+          "maxLength": 25
+        },
+        "jk": {
+          "type": "string",
+          "enum": ["L", "P"],
+          "description": "Gender: L or P.",
+          "maxLength": 1
+        },
+        "rombel": {
+          "type": "string",
+          "description": "Destination rombel.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "tempatLahir": {
+          "type": "string",
+          "description": "Birthplace.",
+          "maxLength": 80
+        },
+        "tanggalLahir": {
+          "type": "string",
+          "description": "Birthdate.",
+          "maxLength": 20
+        },
+        "sekolahAsal": {
+          "type": "string",
+          "description": "Origin school name.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "alasan": {
+          "type": "string",
+          "description": "Reason for transfer.",
+          "maxLength": 250
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "tanggal",
+        "noSurat",
+        "nama",
+        "nisn",
+        "nik",
+        "jk",
+        "rombel",
+        "tempatLahir",
+        "tanggalLahir",
+        "sekolahAsal",
+        "alasan",
+        "createdAt"
+      ]
+    },
+    "MutasiKeluarRecord": {
+      "title": "MutasiKeluarRecord",
+      "description": "Outgoing transfer / withdrawal mutation record referencing an active student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user owning this record.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Referenced student document ID in students or mutasiMasuk.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["Dapodik", "Mutasi Masuk"],
+          "description": "Source collection of the referenced student.",
+          "maxLength": 20
+        },
+        "nama": {
+          "type": "string",
+          "description": "Student full name.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "nisn": {
+          "type": "string",
+          "description": "Student NISN.",
+          "maxLength": 20
+        },
+        "nik": {
+          "type": "string",
+          "description": "Student NIK.",
+          "maxLength": 25
+        },
+        "jk": {
+          "type": "string",
+          "enum": ["L", "P"],
+          "description": "Gender: L or P.",
+          "maxLength": 1
+        },
+        "rombel": {
+          "type": "string",
+          "description": "Origin rombel.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "tanggal": {
+          "type": "string",
+          "description": "Outgoing mutation date (YYYY-MM-DD).",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "noSurat": {
+          "type": "string",
+          "description": "Transfer letter number.",
+          "maxLength": 80
+        },
+        "jenis": {
+          "type": "string",
+          "enum": ["Pindah Sekolah", "Mengundurkan Diri", "Lulus", "Lainnya"],
+          "description": "Mutation category.",
+          "maxLength": 40
+        },
+        "sekolahTujuan": {
+          "type": "string",
+          "description": "Destination school name.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "alasan": {
+          "type": "string",
+          "description": "Reason for leaving.",
+          "maxLength": 250
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "studentId",
+        "sourceType",
+        "nama",
+        "nisn",
+        "nik",
+        "jk",
+        "rombel",
+        "tanggal",
+        "noSurat",
+        "jenis",
+        "sekolahTujuan",
+        "alasan",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/meta/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceConfig" },
+      "description": "User-owned workspace configuration document (docId='workspace')."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "User-owned master student records imported from Dapodik/Excel."
+    },
+    "/users/{userId}/mutasiMasuk/{entryId}": {
+      "schema": { "$ref": "#/entities/MutasiMasukRecord" },
+      "description": "User-owned incoming transfer student records."
+    },
+    "/users/{userId}/mutasiKeluar/{entryId}": {
+      "schema": { "$ref": "#/entities/MutasiKeluarRecord" },
+      "description": "User-owned outgoing transfer student records."
+    }
+  }
+}
